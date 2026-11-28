@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+# Nexus MLM & P2P Affiliate Network
+# No restricted paths; all public content is crawlable.

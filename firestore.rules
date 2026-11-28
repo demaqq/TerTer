@@ -1,0 +1,450 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global safety net: deny everything by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function userExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidUser(data, userId) {
+      return data is map &&
+        data.keys().hasAll([
+          'id', 'name', 'email', 'avatar', 'refCode', 'refUrl', 'rank',
+          'personalVolumePV', 'groupVolumeGV', 'directReferralsCount',
+          'totalNetworkCount', 'availableCash', 'escrowCash', 'lifetimeEarned',
+          'canSell', 'canWithdraw', 'kycStatus', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'email', 'phone', 'city', 'avatar', 'refCode', 'refUrl', 'rank',
+          'personalVolumePV', 'groupVolumeGV', 'directReferralsCount',
+          'totalNetworkCount', 'availableCash', 'escrowCash', 'lifetimeEarned',
+          'taxWithheldYTD', 'telebirrNumber', 'ebirrNumber', 'cbeAccountNumber',
+          'boaAccountNumber', 'awashAccountNumber', 'defaultPayoutMethod',
+          'autoPayoutEnabled', 'autoPayoutThreshold',
+          'canSell', 'canWithdraw', 'kycStatus', 'updatedAt'
+        ]) &&
+        isValidId(data.id) && data.id == userId &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() > 0 && data.email.size() <= 200 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 100)) &&
+        data.avatar is string && data.avatar.size() <= 1000 &&
+        data.refCode is string && data.refCode.size() > 0 && data.refCode.size() <= 40 &&
+        data.refUrl is string && data.refUrl.size() > 0 && data.refUrl.size() <= 300 &&
+        data.rank in ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond'] &&
+        data.personalVolumePV is number && data.personalVolumePV >= 0 && data.personalVolumePV <= 1000000000 &&
+        data.groupVolumeGV is number && data.groupVolumeGV >= 0 && data.groupVolumeGV <= 1000000000 &&
+        data.directReferralsCount is number && data.directReferralsCount >= 0 && data.directReferralsCount <= 10000000 &&
+        data.totalNetworkCount is number && data.totalNetworkCount >= 0 && data.totalNetworkCount <= 10000000 &&
+        data.availableCash is number && data.availableCash >= 0 && data.availableCash <= 1000000000 &&
+        data.escrowCash is number && data.escrowCash >= 0 && data.escrowCash <= 1000000000 &&
+        data.lifetimeEarned is number && data.lifetimeEarned >= 0 && data.lifetimeEarned <= 1000000000 &&
+        (!('taxWithheldYTD' in data) || (data.taxWithheldYTD is number && data.taxWithheldYTD >= 0 && data.taxWithheldYTD <= 1000000000)) &&
+        (!('telebirrNumber' in data) || (data.telebirrNumber is string && data.telebirrNumber.size() <= 40)) &&
+        (!('ebirrNumber' in data) || (data.ebirrNumber is string && data.ebirrNumber.size() <= 40)) &&
+        (!('cbeAccountNumber' in data) || (data.cbeAccountNumber is string && data.cbeAccountNumber.size() <= 64)) &&
+        (!('boaAccountNumber' in data) || (data.boaAccountNumber is string && data.boaAccountNumber.size() <= 64)) &&
+        (!('awashAccountNumber' in data) || (data.awashAccountNumber is string && data.awashAccountNumber.size() <= 64)) &&
+        (!('defaultPayoutMethod' in data) || data.defaultPayoutMethod in ['telebirr', 'ebirr', 'cbe_birr', 'cbe_bank', 'boa_bank', 'awash_bank', 'chapa']) &&
+        (!('autoPayoutEnabled' in data) || data.autoPayoutEnabled is bool) &&
+        (!('autoPayoutThreshold' in data) || (data.autoPayoutThreshold is number && data.autoPayoutThreshold >= 0 && data.autoPayoutThreshold <= 10000000)) &&
+        data.canSell is bool &&
+        data.canWithdraw is bool &&
+        data.kycStatus in ['unverified', 'pending_submission', 'in_review', 'verified', 'rejected'] &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidProduct(data, productId) {
+      return data is map &&
+        data.keys().hasAll([
+          'id', 'name', 'productType', 'category', 'price', 'pvPoints',
+          'commissionRate', 'description', 'sellerId', 'sellerName', 'imageUrl',
+          'inStock', 'rating', 'reviewCount', 'salesCount', 'isP2P', 'deliveryOption',
+          'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'name', 'nameAm', 'productType', 'category', 'price',
+          'originalPrice', 'discountPercent', 'isNew', 'addedAt', 'pvPoints',
+          'commissionRate', 'description', 'descriptionAm', 'sellerId', 'sellerName',
+          'sellerAvatar', 'sellerRank', 'imageUrl', 'images', 'inStock', 'rating',
+          'reviewCount', 'salesCount', 'isP2P', 'deliveryOption', 'freeDelivery',
+          'isAnonymous', 'verificationStatus', 'curatorBadge', 'escrowHoldPeriodDays',
+          'fulfillmentType', 'safetyCertified', 'isHarmfulScreened',
+          'warrantyPeriod', 'city', 'origin', 'originAm', 'ethiopianMade',
+          'eventDate', 'duration', 'seatsRemaining', 'audioSampleTitle',
+          'venueLocation', 'createdAt'
+        ]) &&
+        isValidId(data.id) && data.id == productId &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
+        (!('nameAm' in data) || (data.nameAm is string && data.nameAm.size() <= 200)) &&
+        data.productType in [
+          'physical', 'electronics', 'fashion', 'coffee_food', 'home', 'wellness',
+          'handmade', 'digital', 'service', 'lecture', 'video', 'music', 'ticket', 'general'
+        ] &&
+        data.category is string && data.category.size() > 0 && data.category.size() <= 80 &&
+        data.price is number && data.price > 0 && data.price <= 10000000 &&
+        (!('originalPrice' in data) || (data.originalPrice is number && data.originalPrice > 0 && data.originalPrice <= 10000000)) &&
+        (!('discountPercent' in data) || (data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 100)) &&
+        (!('isNew' in data) || data.isNew is bool) &&
+        (!('addedAt' in data) || (data.addedAt is string && data.addedAt.size() <= 64)) &&
+        data.pvPoints is number && data.pvPoints >= 0 && data.pvPoints <= 10000000 &&
+        data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 1 &&
+        data.description is string && data.description.size() <= 5000 &&
+        (!('descriptionAm' in data) || (data.descriptionAm is string && data.descriptionAm.size() <= 5000)) &&
+        isValidId(data.sellerId) &&
+        data.sellerName is string && data.sellerName.size() > 0 && data.sellerName.size() <= 120 &&
+        (!('sellerAvatar' in data) || (data.sellerAvatar is string && data.sellerAvatar.size() <= 1000)) &&
+        (!('sellerRank' in data) || data.sellerRank in ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond']) &&
+        data.imageUrl is string && data.imageUrl.size() > 0 && data.imageUrl.size() <= 500000 &&
+        (!('images' in data) || (
+          data.images is list &&
+          data.images.size() <= 3 &&
+          (data.images.size() < 1 || (data.images[0] is string && data.images[0].size() <= 500000)) &&
+          (data.images.size() < 2 || (data.images[1] is string && data.images[1].size() <= 500000)) &&
+          (data.images.size() < 3 || (data.images[2] is string && data.images[2].size() <= 500000))
+        )) &&
+        data.inStock is number && data.inStock >= 0 && data.inStock <= 1000000 &&
+        data.rating is number && data.rating >= 0 && data.rating <= 5 &&
+        data.reviewCount is number && data.reviewCount >= 0 && data.reviewCount <= 10000000 &&
+        data.salesCount is number && data.salesCount >= 0 && data.salesCount <= 10000000 &&
+        data.isP2P is bool &&
+        data.deliveryOption is string && data.deliveryOption.size() > 0 && data.deliveryOption.size() <= 80 &&
+        (!('freeDelivery' in data) || data.freeDelivery is bool) &&
+        (!('isAnonymous' in data) || data.isAnonymous is bool) &&
+        (!('verificationStatus' in data) || data.verificationStatus in ['verified', 'pending_review', 'certified']) &&
+        (!('curatorBadge' in data) || (data.curatorBadge is string && data.curatorBadge.size() <= 80)) &&
+        (!('escrowHoldPeriodDays' in data) || (data.escrowHoldPeriodDays is number && data.escrowHoldPeriodDays >= 0 && data.escrowHoldPeriodDays <= 90)) &&
+        (!('fulfillmentType' in data) || data.fulfillmentType in ['instant_digital', 'live_stream', 'escrow_physical', 'ticket_pass']) &&
+        (!('safetyCertified' in data) || data.safetyCertified is bool) &&
+        (!('isHarmfulScreened' in data) || data.isHarmfulScreened is bool) &&
+        (!('warrantyPeriod' in data) || (data.warrantyPeriod is string && data.warrantyPeriod.size() <= 120)) &&
+        (!('city' in data) || (data.city is string && data.city.size() > 0 && data.city.size() <= 100)) &&
+        (!('origin' in data) || (data.origin is string && data.origin.size() <= 120)) &&
+        (!('originAm' in data) || (data.originAm is string && data.originAm.size() <= 120)) &&
+        (!('ethiopianMade' in data) || data.ethiopianMade is bool) &&
+        (!('eventDate' in data) || (data.eventDate is string && data.eventDate.size() <= 120)) &&
+        (!('duration' in data) || (data.duration is string && data.duration.size() <= 80)) &&
+        (!('seatsRemaining' in data) || (data.seatsRemaining is number && data.seatsRemaining >= 0 && data.seatsRemaining <= 1000000)) &&
+        (!('audioSampleTitle' in data) || (data.audioSampleTitle is string && data.audioSampleTitle.size() <= 200)) &&
+        (!('venueLocation' in data) || (data.venueLocation is string && data.venueLocation.size() <= 200)) &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidTransaction(data, txId, userId) {
+      return data is map &&
+        data.keys().hasAll([
+          'id', 'userId', 'timestamp', 'type', 'amount', 'status', 'txHash'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'timestamp', 'type', 'amount', 'taxWithheld',
+          'netAmount', 'tierLevel', 'productName', 'downlineName',
+          'buyerName', 'status', 'txHash'
+        ]) &&
+        isValidId(data.id) && data.id == txId &&
+        isValidId(data.userId) && data.userId == userId &&
+        data.timestamp is string && data.timestamp.size() > 0 && data.timestamp.size() <= 64 &&
+        data.type in ['direct_sale', 'tier_override', 'signup_bonus', 'rank_milestone_bonus', 'pool_dividend'] &&
+        data.amount is number && data.amount >= 0 && data.amount <= 10000000 &&
+        (!('taxWithheld' in data) || (data.taxWithheld is number && data.taxWithheld >= 0 && data.taxWithheld <= 10000000)) &&
+        (!('netAmount' in data) || (data.netAmount is number && data.netAmount >= 0 && data.netAmount <= 10000000)) &&
+        (!('tierLevel' in data) || (data.tierLevel is number && data.tierLevel >= 1 && data.tierLevel <= 7)) &&
+        (!('productName' in data) || (data.productName is string && data.productName.size() <= 300)) &&
+        (!('downlineName' in data) || (data.downlineName is string && data.downlineName.size() <= 120)) &&
+        (!('buyerName' in data) || (data.buyerName is string && data.buyerName.size() <= 120)) &&
+        data.status in ['completed', 'escrow', 'payout_sent'] &&
+        data.txHash is string && data.txHash.size() > 0 && data.txHash.size() <= 128;
+    }
+
+    function isValidPayout(data, payoutId, userId) {
+      return data is map &&
+        data.keys().hasAll([
+          'id', 'userId', 'timestamp', 'gateway', 'amount',
+          'destination', 'status', 'txHash', 'auditDigest'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'timestamp', 'gateway', 'amount',
+          'destination', 'status', 'txHash', 'auditDigest'
+        ]) &&
+        isValidId(data.id) && data.id == payoutId &&
+        isValidId(data.userId) && data.userId == userId &&
+        data.timestamp is string && data.timestamp.size() > 0 && data.timestamp.size() <= 64 &&
+        data.gateway in [
+          'telebirr', 'ebirr', 'cbe_birr', 'cbe_bank', 'boa_bank', 'awash_bank',
+          'chapa', 'crypto_usdc', 'stripe_ach', 'paypal', 'bank_wire'
+        ] &&
+        data.amount is number && data.amount > 0 && data.amount <= 1000000 &&
+        data.destination is string && data.destination.size() > 0 && data.destination.size() <= 256 &&
+        data.status in ['processing', 'completed', 'failed', 'simulated'] &&
+        data.txHash is string && data.txHash.size() > 0 && data.txHash.size() <= 128 &&
+        data.auditDigest is string && data.auditDigest.size() > 0 && data.auditDigest.size() <= 128;
+    }
+
+    function isValidLead(data, leadId, userId) {
+      return data is map &&
+        data.keys().hasAll(['id', 'userId', 'name', 'email', 'status']) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'name', 'email', 'phone', 'source',
+          'score', 'status', 'interestedItem', 'notes', 'lastActive'
+        ]) &&
+        isValidId(data.id) && data.id == leadId &&
+        isValidId(data.userId) && data.userId == userId &&
+        data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+        data.email is string && data.email.size() > 0 && data.email.size() <= 150 &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 50)) &&
+        (!('source' in data) || (data.source is string && data.source.size() <= 80)) &&
+        (!('score' in data) || (data.score is number && data.score >= 0 && data.score <= 100)) &&
+        data.status in ['new', 'contacted', 'webinar_attended', 'qualified', 'signed_up'] &&
+        (!('interestedItem' in data) || (data.interestedItem is string && data.interestedItem.size() <= 200)) &&
+        (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000)) &&
+        (!('lastActive' in data) || (data.lastActive is string && data.lastActive.size() <= 64));
+    }
+
+    function isValidSnapshot(data, snapshotId, userId) {
+      return data is map &&
+        data.keys().hasAll([
+          'id', 'userId', 'dateKey', 'timestamp', 'availableCash', 'escrowCash',
+          'lifetimeEarned', 'personalPV', 'groupGV', 'directReferrals',
+          'totalDownlines', 'taxWithheldYTD', 'taxRatePercent',
+          'snapshotHash', 'backupType'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'userId', 'dateKey', 'timestamp', 'availableCash', 'escrowCash',
+          'lifetimeEarned', 'personalPV', 'groupGV', 'directReferrals',
+          'totalDownlines', 'taxWithheldYTD', 'taxRatePercent',
+          'snapshotHash', 'backupType'
+        ]) &&
+        isValidId(data.id) && data.id == snapshotId &&
+        isValidId(data.userId) && data.userId == userId &&
+        data.dateKey is string && data.dateKey.size() > 0 && data.dateKey.size() <= 20 &&
+        data.timestamp is string && data.timestamp.size() > 0 && data.timestamp.size() <= 64 &&
+        data.availableCash is number && data.availableCash >= 0 && data.availableCash <= 1000000000 &&
+        data.escrowCash is number && data.escrowCash >= 0 && data.escrowCash <= 1000000000 &&
+        data.lifetimeEarned is number && data.lifetimeEarned >= 0 && data.lifetimeEarned <= 1000000000 &&
+        data.personalPV is number && data.personalPV >= 0 && data.personalPV <= 1000000000 &&
+        data.groupGV is number && data.groupGV >= 0 && data.groupGV <= 1000000000 &&
+        data.directReferrals is number && data.directReferrals >= 0 && data.directReferrals <= 10000000 &&
+        data.totalDownlines is number && data.totalDownlines >= 0 && data.totalDownlines <= 10000000 &&
+        data.taxWithheldYTD is number && data.taxWithheldYTD >= 0 && data.taxWithheldYTD <= 1000000000 &&
+        data.taxRatePercent is number && data.taxRatePercent >= 0 && data.taxRatePercent <= 100 &&
+        data.snapshotHash is string && data.snapshotHash.size() > 0 && data.snapshotHash.size() <= 128 &&
+        data.backupType in ['automated_daily', 'manual_recovery'];
+    }
+
+    // Connection test document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // User profiles & wallet documents (PII strictly owner-only)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+
+      allow create: if isValidId(userId) &&
+        isEmailVerified() &&
+        isOwner(userId) &&
+        isValidUser(incoming(), userId) &&
+        incoming().email == request.auth.token.email &&
+        incoming().rank == 'Bronze' &&
+        incoming().personalVolumePV == 0 &&
+        incoming().groupVolumeGV == 0 &&
+        incoming().directReferralsCount == 0 &&
+        incoming().totalNetworkCount == 0 &&
+        incoming().availableCash == 0 &&
+        incoming().escrowCash == 0 &&
+        incoming().lifetimeEarned == 0 &&
+        incoming().canSell == false &&
+        incoming().canWithdraw == false &&
+        incoming().kycStatus == 'unverified' &&
+        incoming().updatedAt == request.time;
+
+      allow update: if isValidId(userId) &&
+        isEmailVerified() &&
+        isOwner(userId) &&
+        isValidUser(incoming(), userId) &&
+        incoming().id == existing().id &&
+        incoming().refCode == existing().refCode &&
+        incoming().refUrl == existing().refUrl &&
+        incoming().rank == existing().rank &&
+        incoming().kycStatus == existing().kycStatus &&
+        incoming().canSell == existing().canSell &&
+        incoming().canWithdraw == existing().canWithdraw &&
+        incoming().updatedAt == request.time &&
+        (
+          // Action 1: Demo checkout simulation balance & volume update
+          (
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'personalVolumePV', 'groupVolumeGV', 'availableCash',
+              'lifetimeEarned', 'taxWithheldYTD', 'updatedAt'
+            ])
+          ) ||
+          // Action 2: Demo payout simulation balance deduction
+          (
+            incoming().email == existing().email &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'availableCash', 'updatedAt'
+            ])
+          ) ||
+          // Action 3: Owner profile, phone & bank/wallet account details update
+          (
+            incoming().email == existing().email &&
+            incoming().personalVolumePV == existing().personalVolumePV &&
+            incoming().groupVolumeGV == existing().groupVolumeGV &&
+            incoming().directReferralsCount == existing().directReferralsCount &&
+            incoming().totalNetworkCount == existing().totalNetworkCount &&
+            incoming().availableCash == existing().availableCash &&
+            incoming().escrowCash == existing().escrowCash &&
+            incoming().lifetimeEarned == existing().lifetimeEarned &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'phone', 'city',
+              'telebirrNumber', 'ebirrNumber', 'cbeAccountNumber',
+              'boaAccountNumber', 'awashAccountNumber',
+              'defaultPayoutMethod', 'autoPayoutEnabled', 'autoPayoutThreshold',
+              'updatedAt'
+            ])
+          ) ||
+          // Action 4: Verified email address sync after Firebase Auth verifyBeforeUpdateEmail
+          (
+            incoming().email == request.auth.token.email &&
+            incoming().personalVolumePV == existing().personalVolumePV &&
+            incoming().groupVolumeGV == existing().groupVolumeGV &&
+            incoming().directReferralsCount == existing().directReferralsCount &&
+            incoming().totalNetworkCount == existing().totalNetworkCount &&
+            incoming().availableCash == existing().availableCash &&
+            incoming().escrowCash == existing().escrowCash &&
+            incoming().lifetimeEarned == existing().lifetimeEarned &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'email', 'updatedAt'
+            ])
+          )
+        );
+
+      allow delete: if false;
+
+      // User's private demo transactions subcollection (immutable once created)
+      match /transactions/{transactionId} {
+        allow get: if isValidId(userId) && isValidId(transactionId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) &&
+          isValidId(transactionId) &&
+          isEmailVerified() &&
+          isOwner(userId) &&
+          isValidTransaction(incoming(), transactionId, userId) &&
+          userExists(userId);
+        allow update, delete: if false;
+      }
+
+      // User's private simulated payouts subcollection (immutable once created)
+      match /payouts/{payoutId} {
+        allow get: if isValidId(userId) && isValidId(payoutId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) &&
+          isValidId(payoutId) &&
+          isEmailVerified() &&
+          isOwner(userId) &&
+          isValidPayout(incoming(), payoutId, userId) &&
+          userExists(userId);
+        allow update, delete: if false;
+      }
+
+      // User's private CRM leads subcollection
+      match /leads/{leadId} {
+        allow get: if isValidId(userId) && isValidId(leadId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) &&
+          isValidId(leadId) &&
+          isEmailVerified() &&
+          isOwner(userId) &&
+          isValidLead(incoming(), leadId, userId) &&
+          userExists(userId);
+        allow update: if isValidId(userId) &&
+          isValidId(leadId) &&
+          isEmailVerified() &&
+          isOwner(userId) &&
+          isValidLead(incoming(), leadId, userId) &&
+          incoming().id == existing().id &&
+          incoming().userId == existing().userId &&
+          existing().status != 'signed_up' &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'email', 'phone', 'source', 'score', 'status',
+            'interestedItem', 'notes', 'lastActive'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(leadId) && isEmailVerified() && isOwner(userId);
+      }
+
+      // Automated daily snapshots for account recovery (immutable once created)
+      match /snapshots/{snapshotId} {
+        allow get: if isValidId(userId) && isValidId(snapshotId) && isOwner(userId);
+        allow list: if isOwner(userId);
+        allow create: if isValidId(userId) &&
+          isValidId(snapshotId) &&
+          isEmailVerified() &&
+          isOwner(userId) &&
+          isValidSnapshot(incoming(), snapshotId, userId) &&
+          userExists(userId);
+        allow update, delete: if false;
+      }
+    }
+
+    // Public marketplace product listings
+    match /products/{productId} {
+      allow get: if isValidId(productId);
+      allow list: if true;
+
+      allow create: if isValidId(productId) &&
+        isEmailVerified() &&
+        isValidProduct(incoming(), productId) &&
+        incoming().sellerId == request.auth.uid &&
+        incoming().createdAt == request.time;
+
+      allow update: if isValidId(productId) &&
+        isEmailVerified() &&
+        existing().sellerId == request.auth.uid &&
+        isValidProduct(incoming(), productId) &&
+        incoming().id == existing().id &&
+        incoming().sellerId == existing().sellerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'nameAm', 'category', 'price', 'originalPrice', 'discountPercent',
+          'isNew', 'pvPoints', 'description', 'descriptionAm', 'imageUrl', 'images',
+          'inStock', 'deliveryOption', 'freeDelivery', 'warrantyPeriod', 'city',
+          'origin', 'originAm'
+        ]);
+
+      allow delete: if isValidId(productId) &&
+        isEmailVerified() &&
+        existing().sellerId == request.auth.uid;
+    }
+
+  }
+}

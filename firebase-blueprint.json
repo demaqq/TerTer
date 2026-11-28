@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "User": {
+      "title": "User",
+      "description": "Member profile, rank and demo wallet balances",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "maxLength": 200 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "city": { "type": "string", "maxLength": 100 },
+        "avatar": { "type": "string", "maxLength": 1000 },
+        "refCode": { "type": "string", "maxLength": 40 },
+        "refUrl": { "type": "string", "maxLength": 300 },
+        "rank": { "type": "string", "enum": ["Bronze", "Silver", "Gold", "Platinum", "Diamond"] },
+        "personalVolumePV": { "type": "number" },
+        "groupVolumeGV": { "type": "number" },
+        "directReferralsCount": { "type": "number" },
+        "totalNetworkCount": { "type": "number" },
+        "availableCash": { "type": "number" },
+        "escrowCash": { "type": "number" },
+        "lifetimeEarned": { "type": "number" },
+        "taxWithheldYTD": { "type": "number" },
+        "telebirrNumber": { "type": "string", "maxLength": 40 },
+        "ebirrNumber": { "type": "string", "maxLength": 40 },
+        "cbeAccountNumber": { "type": "string", "maxLength": 64 },
+        "boaAccountNumber": { "type": "string", "maxLength": 64 },
+        "awashAccountNumber": { "type": "string", "maxLength": 64 },
+        "defaultPayoutMethod": {
+          "type": "string",
+          "enum": ["telebirr", "ebirr", "cbe_birr", "cbe_bank", "boa_bank", "awash_bank", "chapa"]
+        },
+        "autoPayoutEnabled": { "type": "boolean" },
+        "autoPayoutThreshold": { "type": "number" },
+        "canSell": { "type": "boolean" },
+        "canWithdraw": { "type": "boolean" },
+        "kycStatus": { "type": "string", "enum": ["unverified", "pending_submission", "in_review", "verified", "rejected"] },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "email", "refCode", "rank", "kycStatus"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Public peer-to-peer and marketplace product, digital, service, media, or event offering",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 200 },
+        "nameAm": { "type": "string", "maxLength": 200 },
+        "productType": {
+          "type": "string",
+          "enum": ["physical", "electronics", "fashion", "coffee_food", "home", "wellness", "handmade", "digital", "service", "lecture", "video", "music", "ticket", "general"]
+        },
+        "category": { "type": "string", "maxLength": 80 },
+        "price": { "type": "number" },
+        "originalPrice": { "type": "number" },
+        "discountPercent": { "type": "number" },
+        "isNew": { "type": "boolean" },
+        "addedAt": { "type": "string", "maxLength": 64 },
+        "pvPoints": { "type": "number" },
+        "commissionRate": { "type": "number" },
+        "description": { "type": "string", "maxLength": 5000 },
+        "descriptionAm": { "type": "string", "maxLength": 5000 },
+        "sellerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "sellerName": { "type": "string", "maxLength": 120 },
+        "sellerAvatar": { "type": "string", "maxLength": 1000 },
+        "sellerRank": { "type": "string", "enum": ["Bronze", "Silver", "Gold", "Platinum", "Diamond"] },
+        "imageUrl": { "type": "string", "maxLength": 500000 },
+        "images": { "type": "array", "description": "Up to 3 product image URLs" },
+        "inStock": { "type": "number" },
+        "rating": { "type": "number" },
+        "reviewCount": { "type": "number" },
+        "salesCount": { "type": "number" },
+        "isP2P": { "type": "boolean" },
+        "deliveryOption": { "type": "string", "maxLength": 80 },
+        "freeDelivery": { "type": "boolean" },
+        "isAnonymous": { "type": "boolean" },
+        "verificationStatus": { "type": "string", "enum": ["verified", "pending_review", "certified"] },
+        "curatorBadge": { "type": "string", "maxLength": 80 },
+        "escrowHoldPeriodDays": { "type": "number" },
+        "fulfillmentType": { "type": "string", "enum": ["instant_digital", "live_stream", "escrow_physical", "ticket_pass"] },
+        "safetyCertified": { "type": "boolean" },
+        "isHarmfulScreened": { "type": "boolean" },
+        "warrantyPeriod": { "type": "string", "maxLength": 120 },
+        "city": { "type": "string", "maxLength": 100 },
+        "origin": { "type": "string", "maxLength": 120 },
+        "originAm": { "type": "string", "maxLength": 120 },
+        "ethiopianMade": { "type": "boolean" },
+        "eventDate": { "type": "string", "maxLength": 120 },
+        "duration": { "type": "string", "maxLength": 80 },
+        "seatsRemaining": { "type": "number" },
+        "audioSampleTitle": { "type": "string", "maxLength": 200 },
+        "venueLocation": { "type": "string", "maxLength": 200 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "name", "productType", "category", "price", "pvPoints", "commissionRate", "description", "sellerId", "sellerName", "imageUrl", "inStock", "rating", "reviewCount", "salesCount", "isP2P", "deliveryOption"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Immutable demo commission transaction ledger entry",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "type": { "type": "string", "enum": ["direct_sale", "tier_override", "signup_bonus", "rank_milestone_bonus", "pool_dividend"] },
+        "amount": { "type": "number" },
+        "taxWithheld": { "type": "number" },
+        "netAmount": { "type": "number" },
+        "tierLevel": { "type": "number" },
+        "productName": { "type": "string", "maxLength": 300 },
+        "downlineName": { "type": "string", "maxLength": 120 },
+        "buyerName": { "type": "string", "maxLength": 120 },
+        "status": { "type": "string", "enum": ["completed", "escrow", "payout_sent"] },
+        "txHash": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "userId", "timestamp", "type", "amount", "status", "txHash"]
+    },
+    "Payout": {
+      "title": "Payout",
+      "description": "Immutable simulated payout request record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "gateway": {
+          "type": "string",
+          "enum": ["telebirr", "ebirr", "cbe_birr", "cbe_bank", "boa_bank", "awash_bank", "chapa", "crypto_usdc", "stripe_ach", "paypal", "bank_wire"]
+        },
+        "amount": { "type": "number" },
+        "destination": { "type": "string", "maxLength": 256 },
+        "status": { "type": "string", "enum": ["processing", "completed", "failed", "simulated"] },
+        "txHash": { "type": "string", "maxLength": 128 },
+        "auditDigest": { "type": "string", "maxLength": 128 }
+      },
+      "required": ["id", "userId", "timestamp", "gateway", "amount", "destination", "status", "txHash", "auditDigest"]
+    },
+    "Lead": {
+      "title": "Lead",
+      "description": "Inbound marketing prospect record in CRM",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "maxLength": 100 },
+        "email": { "type": "string", "maxLength": 150 },
+        "phone": { "type": "string", "maxLength": 50 },
+        "source": { "type": "string", "maxLength": 80 },
+        "score": { "type": "number" },
+        "status": { "type": "string", "enum": ["new", "contacted", "webinar_attended", "qualified", "signed_up"] },
+        "interestedItem": { "type": "string", "maxLength": 200 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "lastActive": { "type": "string", "maxLength": 64 }
+      },
+      "required": ["id", "userId", "name", "email", "status"]
+    },
+    "NetworkSnapshot": {
+      "title": "NetworkSnapshot",
+      "description": "Automated daily state snapshot for account recovery and audit",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "userId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "dateKey": { "type": "string", "maxLength": 20 },
+        "timestamp": { "type": "string", "maxLength": 64 },
+        "availableCash": { "type": "number" },
+        "escrowCash": { "type": "number" },
+        "lifetimeEarned": { "type": "number" },
+        "personalPV": { "type": "number" },
+        "groupGV": { "type": "number" },
+        "directReferrals": { "type": "number" },
+        "totalDownlines": { "type": "number" },
+        "taxWithheldYTD": { "type": "number" },
+        "taxRatePercent": { "type": "number" },
+        "snapshotHash": { "type": "string", "maxLength": 128 },
+        "backupType": { "type": "string", "enum": ["automated_daily", "manual_recovery"] }
+      },
+      "required": ["id", "userId", "dateKey", "timestamp", "snapshotHash", "backupType"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/User" },
+      "description": "User profile, rank and demo wallet record"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Public peer and marketplace product offerings"
+    },
+    "/users/{userId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/Transaction" },
+      "description": "Private demo commission transactions belonging to user"
+    },
+    "/users/{userId}/payouts/{payoutId}": {
+      "schema": { "$ref": "#/entities/Payout" },
+      "description": "Private simulated payout records belonging to user"
+    },
+    "/users/{userId}/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/Lead" },
+      "description": "Private inbound marketing prospects for affiliate"
+    },
+    "/users/{userId}/snapshots/{snapshotId}": {
+      "schema": { "$ref": "#/entities/NetworkSnapshot" },
+      "description": "Automated daily state snapshots for account recovery"
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Nexus MLM & P2P Affiliate Network",
+  "description": "Multi-tier affiliate marketplace with real-time downline network tracking, automated payouts, push lead updates, tier rank progression, and AI strategy advisor.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
