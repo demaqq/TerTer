@@ -142,9 +142,82 @@ function isPayoutSimulationResponse(value: unknown): value is PayoutSimulationRe
     typeof response.auditDigest === 'string';
 }
 
+const SHOPPER_TABS = ['marketplace', 'tracking', 'delivery', 'reviews', 'wishlist'] as const;
+const PARTNER_TABS = ['network', 'leads', 'dashboard', 'wallet', 'ranks', 'compliance'] as const;
+const ALL_TABS = new Set<string>([...SHOPPER_TABS, ...PARTNER_TABS]);
+const PARTNER_TAB_SET = new Set<string>(PARTNER_TABS);
+
+function readTabFromHash(): string {
+  if (typeof window === 'undefined') return 'marketplace';
+  const raw = window.location.hash.replace(/^#\/?/, '').trim();
+  return ALL_TABS.has(raw) ? raw : 'marketplace';
+}
+
+type DemoWallet = Pick<AffiliateUser, 'personalVolumePV' | 'groupVolumeGV'> & {
+  availableCash: number;
+  lifetimeEarned: number;
+  taxWithheldYTD: number;
+};
+
+const demoWalletKey = (userId: string) => `nexus_demo_wallet_${userId}`;
+
+function readDemoWallet(userId: string): DemoWallet | null {
+  try {
+    const raw = localStorage.getItem(demoWalletKey(userId));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Record<string, unknown>;
+    const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) && v >= 0 ? v : 0);
+    return {
+      availableCash: num(parsed.availableCash),
+      lifetimeEarned: num(parsed.lifetimeEarned),
+      taxWithheldYTD: num(parsed.taxWithheldYTD),
+      personalVolumePV: num(parsed.personalVolumePV),
+      groupVolumeGV: num(parsed.groupVolumeGV),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Overlay this device's demo balances onto a user (balances are never stored in Firestore). */
+function withDemoWallet(user: AffiliateUser): AffiliateUser {
+  const saved = readDemoWallet(user.id);
+  if (!saved) return user;
+  return {
+    ...user,
+    personalVolumePV: saved.personalVolumePV,
+    groupVolumeGV: saved.groupVolumeGV,
+    wallet: {
+      ...user.wallet,
+      availableCash: saved.availableCash,
+      lifetimeEarned: saved.lifetimeEarned,
+      taxWithheldYTD: saved.taxWithheldYTD,
+    },
+  };
+}
+
 export default function App() {
-  // P2P Marketplace displays first as requested!
-  const [activeTab, setActiveTab] = useState<string>('marketplace');
+  // The active view is mirrored in the URL hash so refresh, deep links and the back button work.
+  const [activeTab, setActiveTabState] = useState<string>(readTabFromHash);
+
+  const setActiveTab = useCallback((tab: string) => {
+    const next = ALL_TABS.has(tab) ? tab : 'marketplace';
+    setActiveTabState(next);
+    if (window.location.hash !== `#${next}`) {
+      window.history.pushState(null, '', `#${next}`);
+    }
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  useEffect(() => {
+    const onHashChange = () => setActiveTabState(readTabFromHash());
+    window.addEventListener('popstate', onHashChange);
+    window.addEventListener('hashchange', onHashChange);
+    return () => {
+      window.removeEventListener('popstate', onHashChange);
+      window.removeEventListener('hashchange', onHashChange);
+    };
+  }, []);
   // Light by default, then whatever the user last chose.
   const [theme, setTheme] = useState<'light' | 'dark'>(() => {
     try {
@@ -178,10 +251,12 @@ export default function App() {
       if (savedUser) {
         const parsed = JSON.parse(savedUser);
         const parsedWallet = parsed?.wallet || {};
+        // The guest demo profile always uses the built-in demo id.
+        parsed.id = INITIAL_USER.id;
         const sanitizedMethod = VALID_ET_PAYOUT_METHODS.has(parsedWallet.defaultPayoutMethod)
           ? parsedWallet.defaultPayoutMethod
           : INITIAL_USER.wallet.defaultPayoutMethod;
-        return {
+        return withDemoWallet({
           ...INITIAL_USER,
           ...parsed,
           wallet: {
@@ -190,15 +265,38 @@ export default function App() {
             defaultPayoutMethod: sanitizedMethod,
           },
           avatar: sanitizeLocalImg(parsed?.avatar, INITIAL_USER.avatar || DEFAULT_LOCAL_AVATAR),
-        };
+        });
       }
     } catch (e) {}
-    return INITIAL_USER;
+    return withDemoWallet(INITIAL_USER);
   });
   const [downlines] = useState<DownlineMember[]>(INITIAL_DOWNLINES);
+
+  // Persist demo balances per account on this device.
+  useEffect(() => {
+    const snapshot: DemoWallet = {
+      availableCash: currentUser.wallet.availableCash,
+      lifetimeEarned: currentUser.wallet.lifetimeEarned,
+      taxWithheldYTD: currentUser.wallet.taxWithheldYTD || 0,
+      personalVolumePV: currentUser.personalVolumePV,
+      groupVolumeGV: currentUser.groupVolumeGV,
+    };
+    try {
+      localStorage.setItem(demoWalletKey(currentUser.id), JSON.stringify(snapshot));
+    } catch {
+      // Storage may be full or blocked; balances then last for this session only.
+    }
+  }, [
+    currentUser.id,
+    currentUser.wallet.availableCash,
+    currentUser.wallet.lifetimeEarned,
+    currentUser.wallet.taxWithheldYTD,
+    currentUser.personalVolumePV,
+    currentUser.groupVolumeGV,
+  ]);
   const [products, setProducts] = useState<ProductItem[]>(INITIAL_PRODUCTS);
   const [transactions, setTransactions] = useState<CommissionTransaction[]>(INITIAL_TRANSACTIONS);
-  const [, setPayouts] = useState<PayoutRecord[]>(INITIAL_PAYOUTS);
+  const [payouts, setPayouts] = useState<PayoutRecord[]>(INITIAL_PAYOUTS);
   const [notifications, setNotifications] = useState<NotificationEvent[]>(INITIAL_NOTIFICATIONS);
   const [cart, setCart] = useState<CartItem[]>([]);
 
@@ -218,6 +316,19 @@ export default function App() {
     } catch (e) {}
     return 'shopper';
   });
+
+  const changeUserMode = useCallback((mode: UserMode) => {
+    setUserMode(mode);
+    try { localStorage.setItem('nexus_user_mode', mode); } catch (e) {}
+  }, []);
+
+  // Keep the persona in sync with the open view: partner-only tabs switch to partner mode,
+  // so the visible navigation always matches the page being shown.
+  useEffect(() => {
+    if (PARTNER_TAB_SET.has(activeTab) && userMode !== 'partner') {
+      changeUserMode('partner');
+    }
+  }, [activeTab, userMode, changeUserMode]);
 
   const [customerOrders, setCustomerOrders] = useState<CustomerOrder[]>(() => {
     const stored = readStoredArray('nexus_customer_orders', INITIAL_CUSTOMER_ORDERS);
@@ -479,8 +590,14 @@ export default function App() {
       const transactionSnap = await firestore.getDocs(firestore.collection(firebase.db, 'users', user.uid, 'transactions'));
       const payoutSnap = await firestore.getDocs(firestore.collection(firebase.db, 'users', user.uid, 'payouts'));
 
-      const loadedTransactions = transactionSnap.docs.map(docSnap => docSnap.data() as CommissionTransaction);
-      const loadedPayouts = payoutSnap.docs.map(docSnap => docSnap.data() as PayoutRecord);
+      const byNewest = (a: { timestamp: string }, b: { timestamp: string }) =>
+        String(b.timestamp).localeCompare(String(a.timestamp));
+      const loadedTransactions = transactionSnap.docs
+        .map(docSnap => docSnap.data() as CommissionTransaction)
+        .sort(byNewest);
+      const loadedPayouts = payoutSnap.docs
+        .map(docSnap => docSnap.data() as PayoutRecord)
+        .sort(byNewest);
       if (!transactionSnap.empty) setTransactions(loadedTransactions);
       if (!payoutSnap.empty) setPayouts(loadedPayouts);
 
@@ -505,7 +622,7 @@ export default function App() {
             ? (data.defaultPayoutMethod as AffiliateUser['wallet']['defaultPayoutMethod'])
             : baseUser.wallet.defaultPayoutMethod;
 
-        setCurrentUser({
+        setCurrentUser(withDemoWallet({
           ...baseUser,
           id: user.uid,
           name: user.displayName || data.name || baseUser.name,
@@ -544,7 +661,7 @@ export default function App() {
             taxWithholdingRate: data.taxWithholdingRate ?? baseUser.wallet.taxWithholdingRate,
             taxWithheldYTD: data.taxWithheldYTD ?? baseUser.wallet.taxWithheldYTD,
           },
-        });
+        }));
         if (!isCancelled?.()) setSyncedFirestoreUserId(user.uid);
       } else if (user.emailVerified) {
         const emptyUser = createEmptyAffiliateUser(user);
@@ -568,10 +685,10 @@ export default function App() {
           kycStatus: 'unverified',
           updatedAt: firestore.serverTimestamp()
         });
-        setCurrentUser(emptyUser);
+        setCurrentUser(withDemoWallet(emptyUser));
         if (!isCancelled?.()) setSyncedFirestoreUserId(user.uid);
       } else {
-        setCurrentUser(createEmptyAffiliateUser(user));
+        setCurrentUser(withDemoWallet(createEmptyAffiliateUser(user)));
         if (!isCancelled?.()) setSyncedFirestoreUserId(null);
       }
     } catch (error) {
@@ -688,7 +805,7 @@ export default function App() {
       setIsEmailVerified(false);
       setAuthEmail(null);
       setSyncedFirestoreUserId(null);
-      setCurrentUser(INITIAL_USER);
+      setCurrentUser(withDemoWallet(INITIAL_USER));
       setCart([]);
       setTransactions(INITIAL_TRANSACTIONS);
       setPayouts(INITIAL_PAYOUTS);
@@ -920,8 +1037,6 @@ export default function App() {
     const checkoutMeta = typeof payload === 'string' ? { buyerName: payload } : payload;
     const buyerName = checkoutMeta.buyerName || 'Yonas T.';
     const cartPV = cart.reduce((sum, i) => sum + (i.product.pvPoints * i.quantity), 0);
-    const taxWithheld = 0;
-
     const cartPayload = cart.map(item => ({
       product: {
         id: item.product.id,
@@ -960,97 +1075,28 @@ export default function App() {
       return result;
     }
 
-    const directAffiliate = result.commissionsDistributed.directAffiliate;
-    const updatedPV = typeof result.totalPV === 'number' && Number.isFinite(result.totalPV) ? result.totalPV : cartPV;
-    const updatedGV = updatedPV;
-    const txRecordId = 'tx_' + result.txHash.slice(2, 10);
-
-    const nextUser: AffiliateUser = {
-      ...currentUser,
-      personalVolumePV: currentUser.personalVolumePV + updatedPV,
-      groupVolumeGV: currentUser.groupVolumeGV + updatedGV,
-      wallet: {
-        ...currentUser.wallet,
-        availableCash: Math.max(0, Number((currentUser.wallet.availableCash + directAffiliate).toFixed(2))),
-        lifetimeEarned: Math.max(0, Number((currentUser.wallet.lifetimeEarned + directAffiliate).toFixed(2))),
-        taxWithheldYTD: Math.max(0, Number(((currentUser.wallet.taxWithheldYTD || 0) + taxWithheld).toFixed(2))),
-      },
-    };
-    setCurrentUser(nextUser);
-
-    const newTx: CommissionTransaction = {
-      id: txRecordId,
-      timestamp: new Date().toISOString().replace('T', ' ').substring(0, 19),
-      type: 'direct_sale',
-      amount: directAffiliate,
-      taxWithheld: taxWithheld,
-      netAmount: directAffiliate,
-      productName: cart[0].product.name + (cart.length > 1 ? ` (+${cart.length - 1} more)` : ''),
-      buyerName: buyerName,
-      status: 'completed',
-      txHash: result.txHash,
-      auditDigest: result.auditDigest,
-    };
-
-    // Persist updated wallet to Firestore if signed in with a verified email
-    if (firebaseUser && firebaseUser.emailVerified) {
-      try {
-        const [firebase, firestore] = await Promise.all([
-          import('./firebase'),
-          import('firebase/firestore')
-        ]);
-        await firestore.setDoc(firestore.doc(firebase.db, 'users', firebaseUser.uid), {
-          personalVolumePV: nextUser.personalVolumePV,
-          groupVolumeGV: nextUser.groupVolumeGV,
-          availableCash: nextUser.wallet.availableCash,
-          lifetimeEarned: nextUser.wallet.lifetimeEarned,
-          taxWithheldYTD: nextUser.wallet.taxWithheldYTD,
-          updatedAt: firestore.serverTimestamp()
-        }, { merge: true });
-
-        await firestore.setDoc(firestore.doc(firebase.db, 'users', firebaseUser.uid, 'transactions', newTx.id), {
-          id: newTx.id,
-          userId: firebaseUser.uid,
-          timestamp: newTx.timestamp.slice(0, 64),
-          type: newTx.type,
-          amount: newTx.amount,
-          taxWithheld: newTx.taxWithheld ?? 0,
-          netAmount: newTx.netAmount ?? newTx.amount,
-          productName: (newTx.productName || '').slice(0, 300),
-          buyerName: (newTx.buyerName || '').slice(0, 120),
-          status: newTx.status,
-          txHash: newTx.txHash.slice(0, 128),
-        });
-        setTransactions(prev => [newTx, ...prev]);
-      } catch (err) {
-        console.error(`Unable to save checkout results for users/${firebaseUser.uid}.`, err);
-        setTransactions(prev => [newTx, ...prev]);
-      }
-    } else {
-      setTransactions(prev => [newTx, ...prev]);
-    }
-
-    // Push notification in Birr (Br)
-    const directAffiliateBirr = directAffiliate.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    // Your own purchase adds to your personal and group volume (PV/GV), but it never pays
+    // you a commission: referral commissions go to the person whose link was used.
+    const addedPV = typeof result.totalPV === 'number' && Number.isFinite(result.totalPV) ? result.totalPV : cartPV;
+    setCurrentUser(prev => ({
+      ...prev,
+      personalVolumePV: prev.personalVolumePV + addedPV,
+      groupVolumeGV: prev.groupVolumeGV + addedPV,
+    }));
 
     const newNotif: NotificationEvent = {
       id: createUniqueId('notif'),
       timestamp: 'Just now',
-      type: 'commission_earned',
-      title: lang === 'am' 
-        ? `💰 የሙከራ ኮሚሽን: +Br ${directAffiliateBirr}` 
-        : `💰 Demo commission: +Br ${directAffiliateBirr}`,
-      message: `${buyerName} simulated a purchase of "${cart[0].product.name}". Example direct commission: +Br ${directAffiliateBirr}. No tax was withheld; this is not a real transaction.`,
+      type: 'rank_up',
+      title: lang === 'am'
+        ? `📈 +${addedPV.toLocaleString()} PV ታክሏል`
+        : `📈 +${addedPV.toLocaleString()} PV added`,
+      message: lang === 'am'
+        ? 'የራስዎ ግዢ ወደ የግል መጠንዎ (PV) ተቆጥሯል። በራስዎ ግዢ ኮሚሽን አይከፈልም።'
+        : 'Your purchase counts toward your personal volume (PV). Commissions are never paid on your own purchases.',
       read: false,
-      amount: directAffiliate
     };
     setNotifications(prev => [newNotif, ...prev]);
-    setCurrentPushNotification(newNotif);
-    playNotificationSound('standard');
-    dispatchWebPushNotification({
-      title: newNotif.title,
-      body: newNotif.message,
-    });
 
     clearCart();
     return result;
@@ -1071,7 +1117,6 @@ export default function App() {
       throw new Error('Payout simulation failed.');
     }
 
-    const nextBalance = Math.max(0, Number((currentUser.wallet.availableCash - amount).toFixed(2)));
     setCurrentUser(prev => ({
       ...prev,
       wallet: {
@@ -1080,58 +1125,32 @@ export default function App() {
       }
     }));
 
+    const newPo: PayoutRecord = {
+      id: data.payoutId,
+      timestamp: data.timestamp,
+      gateway: data.gateway,
+      amount: data.amount,
+      destination: data.destination,
+      status: data.status,
+      txHash: data.txHash,
+      auditDigest: data.auditDigest
+    };
+    setPayouts(prev => [newPo, ...prev]);
+
     if (firebaseUser && firebaseUser.emailVerified) {
       try {
         const [firebase, firestore] = await Promise.all([
           import('./firebase'),
           import('firebase/firestore')
         ]);
-        await firestore.setDoc(firestore.doc(firebase.db, 'users', firebaseUser.uid), {
-          availableCash: nextBalance,
-          updatedAt: firestore.serverTimestamp()
-        }, { merge: true });
-
-        const newPo: PayoutRecord = {
-          id: data.payoutId,
-          timestamp: data.timestamp,
-          gateway: data.gateway,
-          amount: data.amount,
-          destination: data.destination,
-          status: data.status,
-          txHash: data.txHash,
-          auditDigest: data.auditDigest
-        };
+        // Balances are demo-only and kept on this device; only the payout record is saved.
         await firestore.setDoc(firestore.doc(firebase.db, 'users', firebaseUser.uid, 'payouts', newPo.id), {
           ...newPo,
           userId: firebaseUser.uid
         });
-        setPayouts(prev => [newPo, ...prev]);
       } catch (error) {
-        console.error(`Unable to update user users/${firebaseUser.uid}.`, error);
-        const newPo: PayoutRecord = {
-          id: data.payoutId,
-          timestamp: data.timestamp,
-          gateway: data.gateway,
-          amount: data.amount,
-          destination: data.destination,
-          status: data.status,
-          txHash: data.txHash,
-          auditDigest: data.auditDigest
-        };
-        setPayouts(prev => [newPo, ...prev]);
+        console.error(`Unable to save payout for users/${firebaseUser.uid}.`, error);
       }
-    } else {
-      const newPo: PayoutRecord = {
-        id: data.payoutId,
-        timestamp: data.timestamp,
-        gateway: data.gateway,
-        amount: data.amount,
-        destination: data.destination,
-        status: data.status,
-        txHash: data.txHash,
-        auditDigest: data.auditDigest
-      };
-      setPayouts(prev => [newPo, ...prev]);
     }
 
     const amountFormatted = amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -1424,10 +1443,7 @@ export default function App() {
         onOpenAddOffering={() => setIsAddOfferingModalOpen(true)}
         onSignOut={handleSignOut}
         userMode={userMode}
-        setUserMode={(mode) => {
-          setUserMode(mode);
-          try { localStorage.setItem('nexus_user_mode', mode); } catch (e) {}
-        }}
+        setUserMode={changeUserMode}
         wishlistCount={wishlist.length}
       />
 
@@ -1564,6 +1580,7 @@ export default function App() {
           <WalletPayoutsView
             currentUser={currentUser}
             transactions={transactions}
+            payouts={payouts}
             onProcessPayoutRequest={handleProcessPayoutRequest}
             onToggleAutoPayout={handleToggleAutoPayout}
             onOpenKYCModal={() => setIsKYCModalOpen(true)}

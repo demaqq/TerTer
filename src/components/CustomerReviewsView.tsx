@@ -179,7 +179,7 @@ export const CustomerReviewsView: React.FC<CustomerReviewsViewProps> = ({
       <div className={`p-4 rounded-2xl border flex flex-wrap items-center justify-between gap-3 ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
       }`}>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap min-w-0 max-w-full">
           <span className="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5">
             <Filter className="w-3.5 h-3.5" />
             <span>{lang === 'am' ? 'በምርት አጣራ:' : 'Filter by Product:'}</span>
@@ -187,7 +187,8 @@ export const CustomerReviewsView: React.FC<CustomerReviewsViewProps> = ({
           <select
             value={selectedProductFilter}
             onChange={(e) => setSelectedProductFilter(e.target.value)}
-            className={`text-xs font-semibold px-3 py-1.5 rounded-xl border focus:outline-none ${
+            aria-label={lang === 'am' ? 'በምርት አጣራ' : 'Filter by product'}
+            className={`w-full sm:w-auto max-w-full sm:max-w-xs truncate text-xs font-semibold px-3 py-1.5 rounded-xl border focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
               isDark ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
             }`}
           >

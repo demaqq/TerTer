@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Wallet,
   ArrowUpRight,
@@ -15,7 +15,7 @@ import {
   TrendingUp,
   Info
 } from 'lucide-react';
-import { AffiliateUser, CommissionTransaction } from '../types';
+import { AffiliateUser, CommissionTransaction, PayoutRecord } from '../types';
 import { TaxImpactCalculator } from './TaxImpactCalculator';
 import { D3CommissionTaxChart } from './D3CommissionTaxChart';
 
@@ -30,6 +30,7 @@ import type { AccountSettingsTab } from './AccountSettingsModal';
 interface WalletPayoutsViewProps {
   currentUser: AffiliateUser;
   transactions: CommissionTransaction[];
+  payouts?: PayoutRecord[];
   onProcessPayoutRequest: (amount: number, gateway: string, destination: string) => Promise<{ txHash: string }>;
   onToggleAutoPayout: (enabled: boolean, threshold: number) => void;
   onOpenKYCModal?: () => void;
@@ -43,6 +44,7 @@ interface WalletPayoutsViewProps {
 export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
   currentUser,
   transactions,
+  payouts = [],
   onProcessPayoutRequest,
   onToggleAutoPayout,
   onOpenKYCModal,
@@ -66,6 +68,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
   const [payoutErrorMsg, setPayoutErrorMsg] = useState<string | null>(null);
   const [autoSettingsSavedMsg, setAutoSettingsSavedMsg] = useState(false);
   const [copiedLedger, setCopiedLedger] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
 
   // Auto payout toggle
   const [autoEnabled, setAutoEnabled] = useState(currentUser.wallet.autoPayoutEnabled);
@@ -178,7 +181,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
     setPayoutErrorMsg(null);
     setPayoutSuccessMsg(null);
 
-    if (isNaN(amountInBr) || amountInBr <= 0 || amountInBr > availableETB) {
+    if (!Number.isFinite(amountInBr) || amountInBr < 1 || Math.round(amountInBr * 100) > Math.round(availableETB * 100)) {
       setPayoutErrorMsg(lang === 'am' 
         ? `እባክዎ ከ1 እስከ ${availableETB.toLocaleString()} ብር መካከል ትክክለኛ የብር መጠን ያስገቡ።` 
         : `Please enter a valid payout amount between 1 Br and ${availableETB.toLocaleString()} Br.`);
@@ -200,16 +203,31 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
       setPayoutSuccessMsg(lang === 'am' 
         ? `የ${etbPayout} ብር የክፍያ ሙከራ ተጠናቋል። እውነተኛ ገንዘብ አልተላለፈም። ማጣቀሻ: ${res.txHash}`
         : `Payout simulation of ${etbPayout} Br (ETB) completed via ${selectedGateway.toUpperCase()}. No funds were transferred. Ref: ${res.txHash}`);
-      setTimeout(() => {
+      closeTimerRef.current = window.setTimeout(() => {
         setIsPayoutModalOpen(false);
         setPayoutSuccessMsg(null);
       }, 2500);
-    } catch (err: any) {
-      setPayoutErrorMsg('Payout failed: ' + (err.message || 'Unknown network error'));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unknown network error';
+      setPayoutErrorMsg((lang === 'am' ? 'ክፍያው አልተሳካም: ' : 'Payout failed: ') + message);
     } finally {
       setIsSubmitting(false);
     }
   };
+
+  // Close the payout modal with Escape and clear any pending auto-close timer on unmount.
+  useEffect(() => {
+    if (!isPayoutModalOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isSubmitting) setIsPayoutModalOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isPayoutModalOpen, isSubmitting]);
+
+  useEffect(() => () => {
+    if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
+  }, []);
 
   const handleSaveAutoSettings = () => {
     onToggleAutoPayout(autoEnabled, autoThreshold);
@@ -638,6 +656,46 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
         </div>
       </div>
 
+      {/* Recent payout simulations */}
+      <div className={`border rounded-2xl p-5 transition-colors ${
+        isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+      }`}>
+        <div className="flex items-center justify-between gap-3 mb-3">
+          <h2 className={`text-base font-bold font-display ${isDark ? 'text-white' : 'text-slate-900'}`}>
+            {lang === 'am' ? 'የቅርብ ጊዜ የክፍያ ሙከራዎች' : 'Recent payout simulations'}
+          </h2>
+          <span className="text-[11px] text-slate-500 font-mono">{payouts.length}</span>
+        </div>
+        {payouts.length === 0 ? (
+          <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
+            {lang === 'am'
+              ? 'እስካሁን ምንም የክፍያ ሙከራ የለም።'
+              : 'No payouts yet. Use “Simulate Payout” above to run one.'}
+          </p>
+        ) : (
+          <ul className="divide-y divide-slate-200 dark:divide-slate-800">
+            {payouts.slice(0, 8).map(po => (
+              <li key={po.id} className="py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <div className="min-w-0">
+                  <div className={`font-semibold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                    {po.gateway.replace(/_/g, ' ').toUpperCase()} · <span className="font-mono">{po.destination}</span>
+                  </div>
+                  <div className="text-[11px] text-slate-500 font-mono truncate">
+                    {new Date(po.timestamp).toString() !== 'Invalid Date' ? new Date(po.timestamp).toLocaleString() : po.timestamp}
+                  </div>
+                </div>
+                <div className="text-right">
+                  <div className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
+                    Br {po.amount.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </div>
+                  <div className="text-[10px] uppercase tracking-wider text-amber-600 dark:text-amber-400">{po.status}</div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
       {/* Demo commission ledger */}
       <div className={`border rounded-2xl p-6 shadow-sm space-y-6 transition-colors ${
         isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200'
@@ -846,7 +904,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
         <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
           isDark ? 'bg-slate-950/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
         }`}>
-          <div className={`w-full max-w-[96vw] sm:max-w-md max-h-[86vh] sm:max-h-[82vh] rounded-t-2xl sm:rounded-2xl border flex flex-col overflow-hidden transition-all mx-auto ${
+          <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'የክፍያ ሙከራ' : 'Demo payout simulation'} className={`w-full max-w-[96vw] sm:max-w-md max-h-[86vh] sm:max-h-[82vh] rounded-t-2xl sm:rounded-2xl border flex flex-col overflow-hidden transition-all mx-auto ${
             isDark ? 'bg-slate-900 border-slate-800 text-white shadow-2xl shadow-indigo-950/60' : 'bg-white border-slate-300 text-slate-900 shadow-2xl shadow-slate-900/20'
           }`}>
             {/* Mobile Drag Indicator */}
@@ -929,7 +987,10 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
                     </span>
                     <input
                       type="number"
-                      step="1"
+                      step="0.01"
+                      min="1"
+                      max={Math.max(1, availableETB)}
+                      inputMode="decimal"
                       required
                       value={payoutAmountBr}
                       onChange={(e) => setPayoutAmountBr(e.target.value)}
@@ -953,7 +1014,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
                     onChange={(e) => {
                       const gw = e.target.value as typeof selectedGateway;
                       setSelectedGateway(gw);
-                      if (gw === 'telebirr') setDestinationAddress(currentUser.wallet.telebirrNumber || '');
+                      if (gw === 'telebirr') setDestinationAddress(currentUser.wallet.telebirrNumber || currentUser.phone || '');
                       else if (gw === 'ebirr') setDestinationAddress(currentUser.wallet.ebirrNumber || '');
                       else if (gw === 'cbe_birr' || gw === 'cbe_bank') setDestinationAddress(currentUser.wallet.cbeAccountNumber || '');
                       else if (gw === 'boa_bank') setDestinationAddress(currentUser.wallet.boaAccountNumber || '');
@@ -1007,14 +1068,16 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
                       isDark ? 'border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300' : 'border-slate-300 bg-slate-100 hover:bg-slate-200 text-slate-800'
                     }`}
                   >
-                    Cancel
+                    {lang === 'am' ? 'ሰርዝ' : 'Cancel'}
                   </button>
                   <button
                     type="submit"
-                    disabled={isSubmitting}
-                    className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] bg-indigo-500 hover:bg-indigo-400 text-slate-950 font-bold rounded-xl shadow-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                    disabled={isSubmitting || !isSignedIn || availableETB < 1}
+                    className="w-full sm:w-auto px-5 py-2.5 min-h-[44px] bg-indigo-500 hover:bg-indigo-400 text-slate-950 font-bold rounded-xl shadow-lg flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                   >
-                    {isSubmitting ? 'Verifying Hashes...' : 'Confirm & Process Payout'}
+                    {isSubmitting
+                      ? (lang === 'am' ? 'በሂደት ላይ…' : 'Processing…')
+                      : (lang === 'am' ? 'አረጋግጥና ክፍያውን አስኪድ' : 'Confirm & simulate payout')}
                   </button>
                 </div>
 

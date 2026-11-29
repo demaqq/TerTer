@@ -122,10 +122,10 @@ const SERVER_PROMO_VOUCHERS: Record<
     expiresAt: string;
   }
 > = {
-  ADDIS50: { discountETB: 50, minOrderETB: 500, label: 'Addis Ababa 50 Br Welcome Discount', maxUses: 1000, usedCount: 142, expiresAt: '2026-12-31T23:59:59Z' },
-  TELEBIRR100: { discountETB: 100, minOrderETB: 1500, label: 'Telebirr 100 Br Special Cashback Voucher', maxUses: 500, usedCount: 88, expiresAt: '2026-12-31T23:59:59Z' },
-  TERFREE: { discountETB: 150, minOrderETB: 2000, label: 'Free Express Courier Voucher (150 Br off)', maxUses: 300, usedCount: 45, expiresAt: '2026-12-31T23:59:59Z' },
-  TER10: { discountPercent: 10, maxDiscountETB: 500, minOrderETB: 1000, label: 'Ter-Ter 10% Community Discount (up to 500 Br)', maxUses: 1500, usedCount: 64, expiresAt: '2026-12-31T23:59:59Z' },
+  ADDIS50: { discountETB: 50, minOrderETB: 500, label: 'Addis Ababa 50 Br Welcome Discount', maxUses: 1000, usedCount: 142, expiresAt: '2027-12-31T23:59:59Z' },
+  TELEBIRR100: { discountETB: 100, minOrderETB: 1500, label: 'Telebirr 100 Br Special Cashback Voucher', maxUses: 500, usedCount: 88, expiresAt: '2027-12-31T23:59:59Z' },
+  TERFREE: { discountETB: 150, minOrderETB: 2000, label: 'Free Express Courier Voucher (150 Br off)', maxUses: 300, usedCount: 45, expiresAt: '2027-12-31T23:59:59Z' },
+  TER10: { discountPercent: 10, maxDiscountETB: 500, minOrderETB: 1000, label: 'Ter-Ter 10% Community Discount (up to 500 Br)', maxUses: 1500, usedCount: 64, expiresAt: '2027-12-31T23:59:59Z' },
 };
 
 const idempotencyStore = new Map<string, { response: any; expiresAt: number }>();
@@ -920,7 +920,6 @@ export function processServerCheckout(params: {
     : { valid: false as const };
   const rawDiscountETB = voucherResult.valid ? voucherResult.discountETB : 0;
   const discountSantim = Math.min(subtotalSantim, etbToSantim(rawDiscountETB));
-  allocateDiscountSantim(lineSantimTotals, discountSantim);
   const discountETB = santimToEtb(discountSantim);
 
   const totalSantim = Math.max(0, subtotalSantim + deliveryFeeSantim - discountSantim);

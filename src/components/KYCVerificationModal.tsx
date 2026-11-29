@@ -12,6 +12,7 @@ import {
   ArrowLeft,
   Check
 } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { KYCData, KYCStatus } from '../types';
 import { Language, translations } from '../utils/translations';
 import { apiFetch } from '../utils/apiClient';
@@ -39,6 +40,7 @@ export const KYCVerificationModal: React.FC<KYCVerificationModalProps> = ({
   isSignedIn = false,
   onOpenAuthModal,
 }) => {
+  useEscapeKey(isOpen, onClose);
   const t = translations[lang];
 
   const [step, setStep] = useState<1 | 2 | 3>(1);

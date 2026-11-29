@@ -11,6 +11,7 @@ import {
   Send,
   CheckCircle2
 } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { NotificationEvent } from '../types';
 import { Language, translations } from '../utils/translations';
 
@@ -35,6 +36,7 @@ export const PushNotificationDrawer: React.FC<PushNotificationDrawerProps> = ({
   isDark = true,
   lang = 'en',
 }) => {
+  useEscapeKey(isOpen, onClose);
   const t = translations[lang];
 
   // Channel Toggles

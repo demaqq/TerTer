@@ -4,6 +4,7 @@ import {
   Calculator,
   ShieldCheck
 } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { Language, translations } from '../utils/translations';
 import { apiFetch } from '../utils/apiClient';
 
@@ -56,6 +57,7 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
   isDark,
   lang,
 }) => {
+  useEscapeKey(isOpen, onClose);
   const t = translations[lang];
   const [directRecruits, setDirectRecruits] = useState<number>(4);
   const [duplicationFactor, setDuplicationFactor] = useState<number>(3);

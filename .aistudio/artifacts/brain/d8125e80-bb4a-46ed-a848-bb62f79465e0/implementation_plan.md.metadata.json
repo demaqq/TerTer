@@ -1,6 +1,0 @@
-{
-  "summary": "Security-first hybrid architecture and client UX plan adding Firestore-backed server verification for catalog pricing, stock, ETB rates, and promo vouchers; strict Firebase Auth enforcement on KYC and payouts; idempotency keys, anti-abuse rate limiting, order state transitions, and automatic rank upgrades; alongside optimistic cart undo UX, instant search/currency preview, inline validation, skeleton states, and offline error recovery.",
-  "updatedAt": "2026-11-17T18:01:27.893162467Z",
-  "requestFeedback": true,
-  "userFacing": true
-}

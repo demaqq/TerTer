@@ -1,13 +1,13 @@
 # Ter-Ter (ተር ተር) — P2P Marketplace & Multi-Tier Affiliate Platform
 
-Ter-Ter is a dual-mode (Shopper & Partner) P2P marketplace and multi-tier affiliate platform designed with an Ethiopian-first commerce flow—supporting dual English / Amharic (`EN` / `አማ`) localization, dynamic USD/ETB (Birr) currency switching, Addis Ababa & regional delivery quoting, Ethiopian withholding tax scenarios, and an authoritative Express server backend paired with Cloud Firestore and Firebase Authentication.
+Ter-Ter is a dual-mode (Shopper & Partner) P2P marketplace and multi-tier affiliate platform designed with an Ethiopian-first commerce flow—supporting dual English / Amharic (`EN` / `አማ`) localization, Ethiopian Birr (ETB) pricing, Addis Ababa & regional delivery quoting, Ethiopian withholding tax scenarios, and an authoritative Express server backend paired with Cloud Firestore and Firebase Authentication.
 
 ---
 
 ## Key Features
 
 ### Shopper Experience
-- **Marketplace & Instant Discovery**: Browse physical goods, digital products, live lectures, services, and event tickets with category/type filters, keyboard-accessible search (`/`), and instant USD/ETB preview toggling.
+- **Marketplace & Instant Discovery**: Browse physical goods, digital products, live lectures, services, and event tickets with category/type filters and keyboard-accessible search (`/`). Each view has its own URL hash (e.g. `#wallet`), so refresh, deep links and the browser back button work.
 - **Optimistic Cart & Idempotent Checkout**: Fast cart mutations with reversible undo toast notifications, inline Ethiopian phone (`+251`) and delivery zone validation, promo voucher validation, and `Idempotency-Key` protection against duplicate submissions.
 - **Delivery Hub & Order Tracking**: Sub-city and regional delivery fee calculation (Addis Ababa zones & regional cities), live order status tracking, wishlists, and customer reviews.
 - **Offline Awareness & Recovery**: Connectivity status detection, geometry-matched skeleton loaders, and retry recovery on transient errors.
@@ -17,7 +17,6 @@ Ter-Ter is a dual-mode (Shopper & Partner) P2P marketplace and multi-tier affili
 - **Wallet, Payouts & Tax Compliance**: Ethiopian WHT (2% / 20%) scenario calculators, tax filing views, compliance audit digests, and simulated payout processing across local and global gateways (`telebirr`, `ebirr`, `cbe_birr`, `cbe_bank`, `boa_bank`, `awash_bank`, `chapa`, `crypto_usdc`, `stripe_ach`, `paypal`, `bank_wire`).
 - **Lead CRM & Network Tree**: Track referrals, lead pipeline stages, interactive D3/Recharts analytics, and downline network visualization.
 - **KYC Verification & Daily Snapshots**: PII-masked KYC submission with server-signed compliance digests and immutable snapshot checksums.
-- **AI Strategy Advisor & Copywriter**: Server-side `@google/genai` integration (`GEMINI_API_KEY` stays strictly on the server) with rate limiting, timeouts, and retries.
 
 ---
 
@@ -34,8 +33,7 @@ React 19 + Vite SPA (src/)
 Express Server (server.ts, server/)
   ├── server/firebaseAuth.ts   — RS256 Firebase ID token verification via Google public certs
   ├── server/commerceEngine.ts — Authoritative pricing, commissions, ranks, vouchers, tax, delivery, HMAC audit digests
-  ├── Rate Limiting            — Sliding-window IP rate limiters (/api/* & /api/ai/*)
-  └── Gemini API Proxy         — /api/ai/advisor & /api/ai/copywriter
+  └── Rate Limiting            — Fixed-window per-IP rate limiter on /api/*
           │
           ▼
 Cloud Firestore & Security Rules (firestore.rules, firebase-blueprint.json)
@@ -46,8 +44,8 @@ Cloud Firestore & Security Rules (firestore.rules, firebase-blueprint.json)
 
 ## Tech Stack
 
-- **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide Icons, Motion, D3, Recharts
-- **Backend**: Node.js (`>=22.18`), Express 4, `tsx`, `@google/genai`
+- **Frontend**: React 19, TypeScript, Vite 8, Tailwind CSS v4, Lucide Icons, d3-scale, Recharts
+- **Backend**: Node.js (`>=22.18`), Express 4, `tsx`
 - **Database & Auth**: Firebase Authentication & Cloud Firestore (configured via `firebase-applet-config.json`)
 
 ---
@@ -72,7 +70,6 @@ cp .env.example .env.local
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `GEMINI_API_KEY` | Optional (required for AI features) | Server-side Google Gemini API key. Never expose with `VITE_`. |
 | `AUDIT_SIGNING_SALT` | Recommended in production | Server-only HMAC salt (`>= 16` chars) for signing audit digests and state snapshots. |
 | `APP_URL` | Optional | Public origin URL where the app is hosted. |
 | `PORT` | Optional (default `3000`) | HTTP port for the Express + Vite server. |
@@ -89,7 +86,7 @@ npm run lint
 npm run build
 npm start
 ```
-`npm start` executes `node server.ts`, serving the built `dist/` bundle alongside all `/api/*` endpoints.
+`npm start` executes `NODE_ENV=production node server.ts` (Node 22.18+ runs TypeScript directly), serving the built `dist/` bundle alongside all `/api/*` endpoints.
 
 ---
 
@@ -97,10 +94,8 @@ npm start
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `GET` | `/api/health` | Server health, environment mode, AI config flag, and uptime |
+| `GET` | `/api/health` | Server health, environment mode, and uptime |
 | `GET` | `/api/commerce/config` | Public platform config (commission tiers, ranks, delivery zones; omits voucher secrets) |
-| `GET` / `POST` | `/api/rates/etb` | Read or update authoritative server ETB/USD exchange rate |
-| `POST` | `/api/rates/etb/simulate` | Simulate a live ETB exchange rate fluctuation |
 | `POST` | `/api/vouchers/validate` | Server-side promo voucher validation with min-order, expiry, and usage caps |
 | `POST` | `/api/delivery/quote` | Calculate Addis Ababa / regional delivery fees and ETAs |
 | `POST` | `/api/tax/calculate` & `/api/tax/scenario` | Ethiopian WHT & net-payout tax calculations |
@@ -113,8 +108,8 @@ npm start
 | `POST` | `/api/payouts/process` | Simulated payout ledger receipt with server `txHash` and `auditDigest` |
 | `POST` | `/api/snapshots/sign` | Sign daily account state snapshot checksums |
 | `POST` | `/api/ledger/simulate` | Generate a simulated commission ledger entry |
-| `POST` | `/api/ai/advisor` | AI growth & retail strategy analysis (rate-limited) |
-| `POST` | `/api/ai/copywriter` | AI product marketing & social pitch generator (rate-limited) |
+| `POST` | `/api/orders/refund-preview` | Preview a partial refund, voucher clawback and commission reversal |
+| `POST` | `/api/circle/recommendations` | Opt-in, non-sponsored product recommendations |
 
 ---
 
@@ -146,7 +141,7 @@ firebase deploy --only firestore:rules
 │   ├── App.tsx                # Main dual-mode application shell, cart/checkout state, offline banner
 │   ├── firebase.ts            # Firebase app, Auth, and named Firestore initialization
 │   ├── components/            # Marketplace, Network Tree, Wallet, Compliance, AI Copilot, Charts & Modals
-│   ├── hooks/                 # useCommerceConfig, useEtbRate
+│   ├── hooks/                 # useCommerceConfig, useEscapeKey
 │   ├── utils/                 # apiClient, translations (EN/AM), guards, snapshots, clipboard, compliance helpers
 │   ├── data/                  # Commission plan & initial catalog data
 │   └── types/                 # Shared TypeScript interfaces

@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ShieldAlert
 } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { Language } from '../utils/translations';
 import { auth } from '../firebase';
 import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
@@ -34,6 +35,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onSignInWithGoogle,
   onRegisterCustomUser,
 }) => {
+  useEscapeKey(isOpen, onClose);
   const [tab, setTab] = useState<'signin' | 'signup'>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
