@@ -300,22 +300,8 @@ service cloud.firestore {
         incoming().canWithdraw == existing().canWithdraw &&
         incoming().updatedAt == request.time &&
         (
-          // Action 1: Demo checkout simulation balance & volume update
-          (
-            incoming().email == existing().email &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'personalVolumePV', 'groupVolumeGV', 'availableCash',
-              'lifetimeEarned', 'taxWithheldYTD', 'updatedAt'
-            ])
-          ) ||
-          // Action 2: Demo payout simulation balance deduction
-          (
-            incoming().email == existing().email &&
-            incoming().diff(existing()).affectedKeys().hasOnly([
-              'availableCash', 'updatedAt'
-            ])
-          ) ||
-          // Action 3: Owner profile, phone & bank/wallet account details update
+          // Balances, volumes and referral counts are never writable from the client.
+          // Action 1: Owner profile, phone & bank/wallet account details update
           (
             incoming().email == existing().email &&
             incoming().personalVolumePV == existing().personalVolumePV &&
@@ -333,7 +319,7 @@ service cloud.firestore {
               'updatedAt'
             ])
           ) ||
-          // Action 4: Verified email address sync after Firebase Auth verifyBeforeUpdateEmail
+          // Action 2: Verified email address sync after Firebase Auth verifyBeforeUpdateEmail
           (
             incoming().email == request.auth.token.email &&
             incoming().personalVolumePV == existing().personalVolumePV &&

@@ -22,6 +22,7 @@ import {
   ShoppingBag,
   AlertTriangle
 } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { ProductItem, ProductType, AffiliateUser } from '../types';
 import { Language, translations } from '../utils/translations';
 import { compressImageFile, MAX_PRODUCT_IMAGES } from '../utils/image';
@@ -67,6 +68,7 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
   isDark = true,
   lang = 'en',
 }) => {
+  useEscapeKey(isOpen, onClose);
   const t = translations[lang];
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -74,6 +76,7 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
   const [imagesList, setImagesList] = useState<string[]>([]);
   const [activeUploadIndex, setActiveUploadIndex] = useState<number>(0);
   const [submitError, setSubmitError] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [productType, setProductType] = useState<ProductType>('physical');
   const [title, setTitle] = useState('');
@@ -166,16 +169,16 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || isSubmitting) return;
 
     const parsedPrice = parseFloat(price);
-    if (!Number.isFinite(parsedPrice) || parsedPrice <= 0) {
-      setSubmitError(lang === 'am' ? 'የዋጋ ዋጋ ይገባል' : 'Enter a valid price greater than zero.');
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 1) {
+      setSubmitError(lang === 'am' ? 'እባክዎ ቢያንስ 1 ብር የሆነ ትክክለኛ ዋጋ ያስገቡ።' : 'Enter a valid price of at least 1 Br.');
       return;
     }
     const parsedSeats = parseInt(seats);
     if (!Number.isFinite(parsedSeats) || parsedSeats < 0) {
-      setSubmitError(lang === 'am' ? 'የክምችት ቁጥር ይገባል' : 'Enter a valid inventory quantity.');
+      setSubmitError(lang === 'am' ? 'እባክዎ ትክክለኛ የክምችት ብዛት ያስገቡ።' : 'Enter a valid inventory quantity.');
       return;
     }
 
@@ -185,6 +188,7 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
     }
     setSafetyError('');
     setSubmitError('');
+    setIsSubmitting(true);
 
     try {
       const validation = await apiFetch<ValidateListingResponse>('/api/marketplace/listings/validate', {
@@ -207,7 +211,7 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
         name: title,
         productType: productType,
         category: category,
-        price: priceNum,
+        price: Math.round(parsedPrice * 100) / 100,
         pvPoints: validation.pvPoints,
         commissionRate: validation.commissionRate,
         description: description || `Demo marketplace listing. Product verification, payment processing, delivery, and buyer protection are not active in this prototype.`,
@@ -248,6 +252,8 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
       onClose();
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Unable to publish this offering.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -816,10 +822,12 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
             )}
             <button
               type="submit"
-              className="w-full sm:w-auto px-6 py-2.5 min-h-[44px] bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-500 hover:to-purple-500 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/25 transition-all flex items-center justify-center gap-2"
+              disabled={isSubmitting}
+              aria-busy={isSubmitting}
+              className="disabled:opacity-60 disabled:cursor-wait w-full sm:w-auto px-6 py-2.5 min-h-[44px] bg-gradient-to-r from-indigo-600 via-purple-600 to-indigo-600 hover:from-indigo-500 hover:to-purple-500 text-white font-black text-xs rounded-xl shadow-lg shadow-indigo-500/25 transition-all flex items-center justify-center gap-2"
             >
               <Zap className="w-4 h-4 text-amber-300" />
-              <span>{t.publishOffering}</span>
+              <span>{isSubmitting ? (lang === 'am' ? 'በማተም ላይ…' : 'Publishing…') : t.publishOffering}</span>
             </button>
           </div>
 

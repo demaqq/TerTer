@@ -91,9 +91,24 @@ const menuRef = useRef<HTMLDivElement | null>(null);
         setIsUserMenuOpen(false);
       }
     };
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsUserMenuOpen(false);
+        setIsMobileMenuOpen(false);
+      }
+    };
     document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEscape);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEscape);
+    };
   }, []);
+
+  // Close the mobile menu whenever the view changes (e.g. via the bottom nav or back button).
+  useEffect(() => {
+    setIsMobileMenuOpen(false);
+  }, [activeTab]);
 
   interface NavItem {
     id: string;
@@ -191,7 +206,7 @@ const menuRef = useRef<HTMLDivElement | null>(null);
 {/* Zone 2 moved to sticky bar below */}
 
           {/* Zone 3: Primary Actions (Add Offering, Language, Theme, Ref Link, Notifications, User Dropdown) */}
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2 min-w-0">
             
             {/* Desktop Add Offering Quick Button (shown in partner mode or for creators) */}
             {userMode === 'partner' && (
@@ -207,14 +222,16 @@ const menuRef = useRef<HTMLDivElement | null>(null);
             {/* Amharic / English Language Toggle */}
             <button
               onClick={toggleLanguage}
-              className={`px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors ${
+              aria-label={lang === 'en' ? 'ወደ አማርኛ ቀይር' : 'Switch to English'}
+              className={`px-2 sm:px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 ${
                 isDark 
                   ? 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-800' 
                   : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-300'
               }`}
               title={lang === 'en' ? 'ወደ አማርኛ ቀይር' : 'Switch to English'}
             >
-              {lang === 'en' ? 'አማርኛ' : 'English'}
+              <span className="hidden sm:inline">{lang === 'en' ? 'አማርኛ' : 'English'}</span>
+              <span className="sm:hidden">{lang === 'en' ? 'አማ' : 'EN'}</span>
             </button>
 
             {/* White / Dark Theme Toggle */}
@@ -252,14 +269,15 @@ const menuRef = useRef<HTMLDivElement | null>(null);
 
             {/* Push Notifications Bell */}
             <button
-              onClick={async () => {
-                await requestPushPermission();
+              onClick={() => {
+                // Open immediately; the browser permission prompt must not block the drawer.
                 setIsNotifOpen(true);
+                void requestPushPermission();
               }}
               className={`relative p-2 rounded-lg transition-colors ${
                 isDark ? 'text-slate-400 hover:text-white hover:bg-slate-800' : 'text-slate-700 hover:text-slate-950 hover:bg-slate-100'
               }`}
-              aria-label="Open notifications"
+              aria-label={unreadCount > 0 ? `Open notifications (${unreadCount} unread)` : 'Open notifications'}
             >
               <Bell className="w-5 h-5" />
               {unreadCount > 0 && (
@@ -509,8 +527,9 @@ const menuRef = useRef<HTMLDivElement | null>(null);
                 onClick={onOpenAuthModal}
                 className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition-colors shrink-0 cursor-pointer"
               >
-                <LogIn className="w-4 h-4" />
-                <span>{lang === 'am' ? 'ግባ / ተመዝገብ' : 'Login / Join'}</span>
+                <LogIn className="w-4 h-4" aria-hidden="true" />
+                <span className="hidden sm:inline">{lang === 'am' ? 'ግባ / ተመዝገብ' : 'Login / Join'}</span>
+                <span className="sm:hidden">{lang === 'am' ? 'ግባ' : 'Login'}</span>
               </button>
             )}
 
@@ -529,6 +548,7 @@ const menuRef = useRef<HTMLDivElement | null>(null);
             <button
               key={item.id}
               onClick={() => setActiveTab(item.id)}
+              aria-current={isActive ? 'page' : undefined}
               className={`flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 isActive
                   ? isDark
@@ -590,6 +610,7 @@ const menuRef = useRef<HTMLDivElement | null>(null);
               <button
                 key={item.id}
                 onClick={() => { setActiveTab(item.id); setIsMobileMenuOpen(false); }}
+                aria-current={isActive ? 'page' : undefined}
                 className={`flex items-center gap-2.5 px-3 py-2.5 text-sm rounded-lg transition-colors ${
                   isActive
                     ? isDark

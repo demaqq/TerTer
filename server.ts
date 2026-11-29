@@ -28,6 +28,7 @@ import {
   validateAndScreenListing,
   validatePromoVoucher,
 } from './server/commerceEngine.ts';
+import { registerListingPrice, resolveProductPrice } from './server/priceResolver.ts';
 import {
   attachOptionalFirebaseAuth,
   type AuthenticatedRequest,
@@ -312,6 +313,7 @@ app.post('/api/marketplace/listings/validate', (req, res) => {
   if (!result.valid) {
     return res.status(400).json(result);
   }
+  registerListingPrice({ id: result.listingId, name, productType, priceETB });
   return res.json(result);
 });
 
@@ -409,7 +411,7 @@ app.post('/api/ledger/simulate', (req, res) => {
 });
 
 // API Endpoint: Authoritative Checkout, Delivery Quote, Promo Validation & Commission Split
-app.post('/api/marketplace/checkout', (req: AuthenticatedRequest, res) => {
+app.post('/api/marketplace/checkout', async (req: AuthenticatedRequest, res) => {
   const body = isRecord(req.body) ? req.body : {};
   const { cart } = body;
 
@@ -452,6 +454,33 @@ app.post('/api/marketplace/checkout', (req: AuthenticatedRequest, res) => {
     return res.status(400).json({ error: 'affiliateRank is invalid.' });
   }
 
+  // Replace browser-supplied prices with the server's own price list.
+  const pricedCart: typeof cart = [];
+  try {
+    for (const item of cart) {
+      const productId = typeof item.product.id === 'string' ? item.product.id.trim() : '';
+      const resolved = productId ? await resolveProductPrice(productId) : null;
+      if (!resolved) {
+        return res.status(400).json({
+          error: 'One of the items in your cart is no longer available. Please remove it and try again.',
+        });
+      }
+      pricedCart.push({
+        quantity: item.quantity,
+        product: {
+          id: resolved.id,
+          name: resolved.name,
+          productType: resolved.productType,
+          price: resolved.priceETB,
+          pvPoints: item.product.pvPoints,
+          imageUrl: item.product.imageUrl,
+        },
+      });
+    }
+  } catch {
+    return res.status(503).json({ error: 'Could not confirm item prices right now. Please try again shortly.' });
+  }
+
   const idempotencyKey = safeString(body.idempotencyKey, 128);
   const buyerName = safeString(body.buyerName, 120);
   const buyerPhone = safeString(body.buyerPhone, 40);
@@ -459,14 +488,18 @@ app.post('/api/marketplace/checkout', (req: AuthenticatedRequest, res) => {
   const deliveryAddress = safeString(body.deliveryAddress, 200);
   const paymentGateway = safeString(body.paymentGateway, 32) as CustomerOrder['paymentGateway'];
   const voucherCode = safeString(body.voucherCode, 32);
-  const recommenderHandle = safeString(body.recommenderHandle, 40);
+  const buyerRefCode = safeString(body.refCode, 40).toLowerCase();
+  const rawRecommender = safeString(body.recommenderHandle, 40);
+  // A buyer cannot refer their own purchase.
+  const recommenderHandle =
+    rawRecommender && buyerRefCode && rawRecommender.toLowerCase() === buyerRefCode ? '' : rawRecommender;
 
   let scopedIdempotencyKey = '';
   if (idempotencyKey) {
     const payloadHash = createHash('sha256')
       .update(
         JSON.stringify({
-          cart: cart.map(c => ({ id: c.product.id, q: c.quantity, p: c.product.price })),
+          cart: pricedCart.map(c => ({ id: c.product.id, q: c.quantity, p: c.product.price })),
           buyerPhone,
           deliverySubcity,
           paymentGateway,
@@ -485,7 +518,7 @@ app.post('/api/marketplace/checkout', (req: AuthenticatedRequest, res) => {
 
   try {
     const result = processServerCheckout({
-      cart,
+      cart: pricedCart,
       buyerName,
       buyerPhone,
       deliverySubcity,

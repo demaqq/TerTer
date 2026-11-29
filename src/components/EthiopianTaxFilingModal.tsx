@@ -1,5 +1,6 @@
 import React from 'react';
 import { ExternalLink, Info, Receipt, X } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { Language } from '../utils/translations';
 
 interface EthiopianTaxFilingModalProps {
@@ -15,6 +16,7 @@ export const EthiopianTaxFilingModal: React.FC<EthiopianTaxFilingModalProps> = (
   isDark = true,
   lang = 'en',
 }) => {
+  useEscapeKey(isOpen, onClose);
   if (!isOpen) return null;
 
   const isAmharic = lang === 'am';

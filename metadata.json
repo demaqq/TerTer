@@ -1,6 +1,6 @@
 {
-  "name": "Nexus MLM & P2P Affiliate Network",
-  "description": "Multi-tier affiliate marketplace with real-time downline network tracking, automated payouts, push lead updates, tier rank progression, and AI strategy advisor.",
+  "name": "Ter-Ter P2P Marketplace & Affiliate Network",
+  "description": "Ethiopian-first P2P marketplace and multi-tier affiliate platform with downline network tracking, simulated payouts, push lead updates and rank progression.",
   "requestFramePermissions": [],
-  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+  "majorCapabilities": []
 }

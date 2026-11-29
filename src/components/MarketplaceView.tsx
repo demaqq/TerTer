@@ -39,6 +39,7 @@ import {
   Users,
   RotateCcw,
 } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { ProductItem, CartItem, AffiliateUser, ProductType, UserMode, CustomerOrder, CheckoutSimulationResponse, CircleProfile, CircleRecommendation } from '../types';
 import { Language, translations } from '../utils/translations';
 import { LOCAL_PRODUCT_IMAGE_BY_TYPE } from '../data/mockData';
@@ -349,7 +350,19 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     apiFetch<{ success: boolean; recommendations: CircleRecommendation[] }>('/api/circle/recommendations', {
       method: 'POST',
       body: JSON.stringify({
-        products,
+        // Send only the fields the scorer reads; full products can carry large base64 images.
+        products: products.slice(0, 100).map(p => ({
+          id: p.id,
+          name: p.name,
+          description: (p.description || '').slice(0, 500),
+          category: p.category,
+          sellerName: p.sellerName,
+          origin: p.origin,
+          rating: p.rating,
+          reviewCount: p.reviewCount,
+          safetyCertified: p.safetyCertified,
+          ethiopianMade: p.ethiopianMade,
+        })),
         profile: circleProfile,
         limit: 4,
       }),
@@ -517,6 +530,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     return (b.salesCount || 0) - (a.salesCount || 0);
   });
 
+  // Escape closes whichever overlay is on top.
+  useEscapeKey(isSafetyPolicyModalOpen, () => setIsSafetyPolicyModalOpen(false));
+  useEscapeKey(isNewListingOpen && !isSafetyPolicyModalOpen, () => setIsNewListingOpen(false));
+  useEscapeKey(isCartOpen && !isCheckingOut && !isSafetyPolicyModalOpen, () => setIsCartOpen(false));
+
   const cartTotal = cart.reduce((sum, item) => sum + (item.product.price * item.quantity), 0);
   const cartTotalPV = cart.reduce((sum, item) => sum + (item.product.pvPoints * item.quantity), 0);
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
@@ -525,7 +543,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const hasPhysicalItems = cart.some(i => isPhysicalProductType(i.product.productType));
   const voucherDiscountETB = appliedVoucher ? Math.min(appliedVoucher.discountETB, cartSubtotalETB) : 0;
   const finalCartTotalETB = Math.max(0, cartSubtotalETB + deliveryFeeETB - voucherDiscountETB);
-  const customerLoyaltyPoints = Math.round(cartSubtotalETB * (commerceConfig.loyaltyRate || 0));
+  // Matches the server: loyalty is earned on merchandise after discounts, excluding delivery.
+  const customerLoyaltyPoints = Math.round(Math.max(0, cartSubtotalETB - voucherDiscountETB) * (commerceConfig.loyaltyRate || 0));
 
   useEffect(() => {
     if (commerceConfig.addisSubcities.length > 0 && !commerceConfig.addisSubcities.some(s => s.name === selectedSubcity)) {
@@ -659,11 +678,16 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
   const handleCreateListing = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newTitle.trim()) return;
+    if (!newTitle.trim() || isCreatingListing) return;
     setListingError(null);
-    setIsCreatingListing(true);
 
-    const priceInBirr = Math.max(1, parseFloat(newPrice) || 3500);
+    const parsedPrice = parseFloat(newPrice);
+    if (!Number.isFinite(parsedPrice) || parsedPrice < 1) {
+      setListingError(lang === 'am' ? 'እባክዎ ቢያንስ 1 ብር የሆነ ትክክለኛ ዋጋ ያስገቡ።' : 'Enter a valid price of at least 1 Br.');
+      return;
+    }
+    setIsCreatingListing(true);
+    const priceInBirr = Math.round(parsedPrice * 100) / 100;
     const resolvedImage = LOCAL_PRODUCT_IMAGE_BY_TYPE[newType] || LOCAL_PRODUCT_IMAGE_BY_TYPE.physical;
 
     const parsedSeatsRaw = parseInt(newSeats, 10);
@@ -1635,6 +1659,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     e.stopPropagation();
                     handleAddToCartWithToast(product, 1);
                   }}
+                  aria-label={lang === 'am' ? `${product.nameAm || product.name} ወደ ጋሪ ጨምር` : `Add ${product.name} to cart`}
                   className="px-2 py-1.5 sm:px-2.5 sm:py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-[10px] sm:text-[11px] rounded-md sm:rounded-lg transition-colors flex items-center gap-1 shrink-0 cursor-pointer"
                 >
                   <ShoppingCart className="w-3 h-3" />
@@ -2073,7 +2098,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   <button
                     onClick={handleCheckoutSubmit}
                     disabled={isCheckingOut}
-                    className="w-full min-h-[40px] py-2.5 px-4 bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-400 hover:from-indigo-400 hover:to-purple-300 text-slate-950 font-black text-xs sm:text-sm rounded-xl shadow-md shadow-indigo-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                    aria-busy={isCheckingOut}
+                    className="disabled:opacity-60 disabled:cursor-wait w-full min-h-[40px] py-2.5 px-4 bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-400 hover:from-indigo-400 hover:to-purple-300 text-slate-950 font-black text-xs sm:text-sm rounded-xl shadow-md shadow-indigo-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
                   >
                     {isCheckingOut ? (
                       <span className="flex items-center gap-2">

@@ -14,6 +14,7 @@ import {
   Save,
   LogIn,
 } from 'lucide-react';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import type { FirebaseUser } from '../firebase';
 import { AffiliateUser } from '../types';
 import { Language } from '../utils/translations';
@@ -74,6 +75,7 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
   onRefreshAuthUser,
   onOpenAuthModal,
 }) => {
+  useEscapeKey(isOpen, onClose);
   const isAm = lang === 'am';
   const [activeTab, setActiveTab] = useState<AccountSettingsTab>(initialTab);
 

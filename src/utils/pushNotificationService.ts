@@ -30,6 +30,8 @@ export const getPushPermissionStatus = (): PushPermissionStatus => {
 
 export const requestPushPermission = async (): Promise<PushPermissionStatus> => {
   if (!isPushSupported()) return 'unsupported';
+  // Only prompt once; re-asking after the user decided is ignored by browsers anyway.
+  if (Notification.permission !== 'default') return Notification.permission as PushPermissionStatus;
   try {
     const permission = await Notification.requestPermission();
     return permission as PushPermissionStatus;

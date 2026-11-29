@@ -12,6 +12,8 @@ export default defineConfig(() => {
       },
     },
     build: {
+      // Firestore is lazy-loaded after first paint, so its ~500 kB chunk does not block startup.
+      chunkSizeWarningLimit: 600,
       rollupOptions: {
         output: {
           manualChunks(id: string) {
