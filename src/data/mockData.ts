@@ -389,7 +389,7 @@ export const INITIAL_PRODUCTS: ProductItem[] = [
     isAnonymous: true,
     verificationStatus: 'pending_review',
     curatorBadge: 'Demo listing',
-    deliveryOption: 'Express Express Shipping',
+    deliveryOption: 'Express Shipping',
     freeDelivery: false,
     safetyCertified: true,
     isHarmfulScreened: true,

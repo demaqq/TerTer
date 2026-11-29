@@ -98,7 +98,7 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
   const [venue, setVenue] = useState('Millennium Hall, Bole, Addis Ababa');
   const [duration] = useState('2.5 Hours');
   const [audioTrackTitle] = useState('01 - Cyberflow Horizon');
-  const [deliveryOption, setDeliveryOption] = useState<'Instant Download' | 'Express Express Shipping' | 'Standard Freight' | 'Live Stream Access' | 'Digital Ticket Pass' | 'Addis Moto Express' | 'Same-Day Courier' | 'Free Delivery'>('Addis Moto Express');
+  const [deliveryOption, setDeliveryOption] = useState<'Instant Download' | 'Express Shipping' | 'Standard Freight' | 'Live Stream Access' | 'Digital Ticket Pass' | 'Addis Moto Express' | 'Same-Day Courier' | 'Free Delivery'>('Addis Moto Express');
   const [freeDelivery, setFreeDelivery] = useState(false);
 
   const [pricingPreview, setPricingPreview] = useState<ListingPricingPreview | null>(null);
@@ -129,7 +129,6 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
 
   if (!isOpen) return null;
 
-  const priceNum = Math.max(1, parseFloat(price) || 0);
   const pvPoints = pricingPreview?.pvPoints ?? 0;
   const platformFee = (pricingPreview?.platformFeeETB ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const uplineCommissionPool = (pricingPreview?.affiliatePoolETB ?? 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });

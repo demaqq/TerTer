@@ -105,6 +105,15 @@ const menuRef = useRef<HTMLDivElement | null>(null);
     };
   }, []);
 
+  // Give the floating secondary nav a backdrop once content scrolls underneath it.
+  const [isScrolled, setIsScrolled] = useState(false);
+  useEffect(() => {
+    const onScroll = () => setIsScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
   // Close the mobile menu whenever the view changes (e.g. via the bottom nav or back button).
   useEffect(() => {
     setIsMobileMenuOpen(false);
@@ -539,7 +548,11 @@ const menuRef = useRef<HTMLDivElement | null>(null);
       </div>
     </header>
 
-    <nav aria-label={lang === 'am' ? 'ዋና አሰሳ' : 'Secondary navigation'} className="hidden md:block sticky top-[65px] sm:top-[73px] z-30 bg-transparent">
+    <nav aria-label={lang === 'am' ? 'ዋና አሰሳ' : 'Secondary navigation'} className={`hidden md:block sticky top-[65px] sm:top-[73px] z-30 transition-colors ${
+      isScrolled
+        ? isDark ? 'bg-slate-950/75 backdrop-blur-md border-b border-slate-800/80' : 'bg-white/80 backdrop-blur-md border-b border-slate-200'
+        : 'bg-transparent'
+    }`}>
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-1.5 flex items-center gap-1.5 justify-center overflow-x-auto no-scrollbar">
         {currentNavItems.map((item) => {
           const Icon = item.icon;

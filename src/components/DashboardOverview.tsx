@@ -7,13 +7,11 @@ import {
   Share2,
   Copy,
   Check,
-  ArrowUpRight,
   Activity,
   Zap,
   Gift,
   Clock,
   Trophy,
-  Database,
   Receipt,
   Info
 } from 'lucide-react';
@@ -163,32 +161,6 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         </React.Suspense>
       ) : (
         <>
-          {/* Backup integration status */}
-          <div className={`border rounded-2xl p-4 shadow-md flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition-colors ${
-            isDark ? 'bg-slate-900/90 border-slate-800' : 'bg-white border-slate-200'
-          }`}>
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-500 shrink-0">
-                <Database className="w-5 h-5" />
-              </div>
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className={`text-xs font-bold ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                    {lang === 'am' ? 'የውሂብ ምትኬ አገልግሎት' : 'Database backups'}
-                  </span>
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-500/20 text-amber-700 dark:text-amber-300">
-                    {lang === 'am' ? 'አልተገናኘም' : 'Not connected'}
-                  </span>
-                </div>
-                <p className="text-[11px] text-slate-500 mt-0.5">
-                  {lang === 'am'
-                    ? 'ራስ-ሰር ምትኬ ወይም የመመለሻ ነጥብ አልተዋቀረም።'
-                    : 'No automated backup or recovery point is configured for this demo.'}
-                </p>
-              </div>
-            </div>
-          </div>
-
           {/* Top Banner: Welcome & Ref Share Hub */}
           <div className={`border rounded-2xl p-6 transition-colors ${
             isDark 
@@ -297,7 +269,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         }`}>
           <div className="flex items-center justify-between">
             <span className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Available Wallet Cash
+              {lang === 'am' ? 'የሚገኝ የሙከራ ሂሳብ' : 'Available balance'}
             </span>
             <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-500 font-bold">
               <Coins className="w-5 h-5" />
@@ -308,14 +280,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               {currentUser.wallet.availableCash.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} <span className="text-sm font-bold text-indigo-500">Br</span>
             </div>
             <div className={`flex items-center justify-between text-xs mt-2 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              <span className="text-indigo-500 font-semibold flex items-center gap-1">
-                <ArrowUpRight className="w-3.5 h-3.5" /> +4,200.00 Br Demo balance
-              </span>
+              <span>{lang === 'am' ? 'የሙከራ ሂሳብ ብቻ' : 'Demo funds only'}</span>
               <button 
                 onClick={() => setActiveTab('wallet')}
-                className="text-indigo-500 hover:text-indigo-600 font-bold underline"
+                className="text-indigo-500 hover:text-indigo-600 font-bold underline whitespace-nowrap"
               >
-                Payout Now →
+                {lang === 'am' ? 'ወደ ቦርሳ →' : 'Go to wallet →'}
               </button>
             </div>
           </div>
@@ -337,10 +307,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           </div>
           <div className="mt-3">
             <div className={`text-2xl font-black font-mono tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              {currentUser.personalVolumePV.toLocaleString()} <span className="text-xs text-slate-500 font-sans font-normal">Br PV</span>
+              {currentUser.personalVolumePV.toLocaleString()} <span className="text-xs text-slate-500 font-sans font-normal">PV</span>
             </div>
             <div className={`text-xs mt-2 flex items-center justify-between ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              <span>Next Target: <strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{(nextRank ? nextRank.pvThreshold : currentUser.personalVolumePV).toLocaleString()} Br</strong></span>
+              <span>{lang === 'am' ? 'ቀጣይ ግብ' : 'Next target'}: <strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{(nextRank ? nextRank.pvThreshold : currentUser.personalVolumePV).toLocaleString()} PV</strong></span>
               <span className="text-indigo-500 font-bold">{pvProgress}%</span>
             </div>
           </div>
@@ -362,10 +332,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           </div>
           <div className="mt-3">
             <div className={`text-2xl font-black font-mono tabular-nums ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              {currentUser.groupVolumeGV.toLocaleString()} <span className="text-xs text-slate-500 font-sans font-normal">Br GV</span>
+              {currentUser.groupVolumeGV.toLocaleString()} <span className="text-xs text-slate-500 font-sans font-normal">GV</span>
             </div>
             <div className={`text-xs mt-2 flex items-center justify-between ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              <span>Next Target: <strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{(nextRank ? nextRank.gvThreshold : currentUser.groupVolumeGV).toLocaleString()} Br</strong></span>
+              <span>{lang === 'am' ? 'ቀጣይ ግብ' : 'Next target'}: <strong className={isDark ? 'text-slate-200' : 'text-slate-800'}>{(nextRank ? nextRank.gvThreshold : currentUser.groupVolumeGV).toLocaleString()} GV</strong></span>
               <span className="text-purple-500 font-bold">{gvProgress}%</span>
             </div>
           </div>
@@ -680,7 +650,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
                 <div className="text-right">
                   <div className="text-xs font-bold text-indigo-500 font-mono">
-                    {member.pvMonthly.toLocaleString()} Br PV
+                    {member.pvMonthly.toLocaleString()} PV
                   </div>
                   <div className="text-[10px] text-indigo-500 font-bold">
                     +{member.earningsContributedToYou.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Br to you
