@@ -253,43 +253,45 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
             <span>Demo wallet & payout simulator</span>
           </div>
           <h1 className={`text-2xl font-bold font-display tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
-            Affiliate Earnings & Payouts
+            {lang === 'am' ? 'የአጋር ገቢና ክፍያዎች' : 'Affiliate Earnings & Payouts'}
           </h1>
           <p className={`text-sm mt-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-            Demo only. Payout requests never reach a payment provider or move real funds.
+            {lang === 'am'
+              ? 'ማሳያ ብቻ። የክፍያ ጥያቄዎች ወደ ክፍያ አገልግሎት አይደርሱም፤ እውነተኛ ገንዘብም አይንቀሳቀስም።'
+              : 'Demo only. Payout requests never reach a payment provider or move real funds.'}
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 shrink-0 flex-wrap">
+        <div className="grid grid-cols-2 sm:flex sm:items-center gap-2 sm:gap-2.5 shrink-0 sm:flex-wrap">
           <button
             onClick={onOpenKYCModal}
-            className={`px-3 py-2 font-medium text-xs rounded-lg border transition-colors flex items-center gap-1.5 ${
+            className={`justify-center min-h-[40px] px-3 py-2 font-medium text-xs rounded-lg border transition-colors flex items-center gap-1.5 ${
               isDark ? 'bg-slate-950 hover:bg-slate-800 text-slate-300 border-slate-800' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'
             }`}
           >
             <ShieldCheck className="w-4 h-4" />
-            <span>{lang === 'am' ? 'የማንነት ዝርዝሮች (ሙከራ)' : 'Demo identity details'}</span>
+            <span>{lang === 'am' ? 'የማንነት ዝርዝሮች' : 'Identity details'}</span>
           </button>
 
           {/* Earnings Projection Button */}
           <button
             onClick={() => setIsProjectionOpen(true)}
-            className={`px-3 py-2 rounded-lg border text-xs font-medium transition-colors flex items-center gap-2 ${
+            className={`justify-center min-h-[40px] px-3 py-2 rounded-lg border text-xs font-medium transition-colors flex items-center gap-2 ${
               isDark 
                 ? 'bg-slate-950 hover:bg-slate-800 text-slate-300 border-slate-800' 
                 : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200'
             }`}
           >
             <Calculator className="w-4 h-4 text-slate-400" />
-            <span>{lang === 'am' ? 'የ7 ደረጃዎች ዩኒሌቭል ስሌት' : '7-Level Unilevel Calculator'}</span>
+            <span>{lang === 'am' ? 'የገቢ ትንበያ' : 'Earnings projection'}</span>
           </button>
 
           {/* Request Payout Button */}
           <button
             onClick={() => setIsPayoutModalOpen(true)}
-            className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-medium text-xs rounded-lg transition-colors flex items-center gap-2"
+            className="col-span-2 order-first sm:order-none justify-center min-h-[40px] px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-lg transition-colors flex items-center gap-2"
           >
-            <Send className="w-4 h-4" /> Simulate Payout
+            <Send className="w-4 h-4" /> {lang === 'am' ? 'የክፍያ ሙከራ' : 'Simulate Payout'}
           </button>
         </div>
       </div>
@@ -308,7 +310,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
             {lang === 'am' ? 'የሙከራ ሂሳብ' : 'Demo balance'}
           </span>
           <div className="text-2xl sm:text-3xl font-black text-indigo-600 dark:text-indigo-500 font-mono tabular-nums mt-2">
-            {availableETB.toLocaleString()} <span className="text-sm font-bold">ETB (ብር)</span>
+            {availableETB.toLocaleString()} <span className="text-sm font-bold">Br</span>
           </div>
           <div className={`text-[11px] mt-2 flex items-center gap-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             <Info className="w-3.5 h-3.5 text-amber-500" /> {lang === 'am' ? 'እውነተኛ ክፍያ አይፈጸምም' : 'No real funds can be withdrawn'}
@@ -323,7 +325,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
             {lang === 'am' ? 'የሙከራ በመጠባበቅ ላይ ያለ ሂሳብ' : 'Pending demo balance'}
           </span>
           <div className="text-2xl sm:text-3xl font-black text-amber-600 dark:text-amber-500 font-mono tabular-nums mt-2">
-            {escrowETB.toLocaleString()} <span className="text-sm font-bold">ETB</span>
+            {escrowETB.toLocaleString()} <span className="text-sm font-bold">Br</span>
           </div>
           <div className={`text-[11px] mt-2 flex items-center gap-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             <Info className="w-3.5 h-3.5 text-amber-500" /> {lang === 'am' ? 'በእውነተኛ ኤስክሮው አልተያዘም' : 'Not held in a real escrow'}
@@ -338,7 +340,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
             {lang === 'am' ? 'ጠቅላላ የተገኘ ገቢ' : 'Lifetime Revenue'}
           </span>
           <div className={`text-2xl sm:text-3xl font-black font-mono tabular-nums mt-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-            {lifetimeETB.toLocaleString()} <span className="text-sm font-bold">ETB</span>
+            {lifetimeETB.toLocaleString()} <span className="text-sm font-bold">Br</span>
           </div>
           <div className={`text-[11px] mt-2 flex items-center gap-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             <ArrowUpRight className="w-3.5 h-3.5 text-purple-500" /> {lang === 'am' ? 'የሙከራ ሂሳብ፤ እውነተኛ ገቢ አይደለም' : 'Demo ledger; not audited revenue'}
@@ -670,7 +672,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
           <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             {lang === 'am'
               ? 'እስካሁን ምንም የክፍያ ሙከራ የለም።'
-              : 'No payouts yet. Use “Simulate Payout” above to run one.'}
+              : 'No payouts yet. Use “Simulate Payout” above to try one.'}
           </p>
         ) : (
           <ul className="divide-y divide-slate-200 dark:divide-slate-800">

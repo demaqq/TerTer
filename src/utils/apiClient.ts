@@ -1,3 +1,5 @@
+import { IS_STATIC_DEMO } from './staticDemo';
+
 type AuthTokenProvider = () => Promise<string | null>;
 
 let authTokenProvider: AuthTokenProvider | null = null;
@@ -24,6 +26,16 @@ export async function apiFetch<T = unknown>(
     } catch {
       // Proceed without bearer token if Firebase token retrieval fails; server handles optional/required auth.
     }
+  }
+
+  if (IS_STATIC_DEMO && url.startsWith('/api/')) {
+    const { handleLocalApi } = await import('../demo/localApi');
+    const local = await handleLocalApi(url, options);
+    const localData = local.body as any;
+    if (local.status >= 400) {
+      throw new Error((localData && typeof localData.error === 'string' && localData.error) || `Request failed (${local.status})`);
+    }
+    return localData as T;
   }
 
   const response = await fetch(url, {

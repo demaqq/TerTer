@@ -111,15 +111,15 @@ const DEFAULT_CIRCLE_PROFILE: CircleProfile = {
 
 const HERO_SLIDES = [
   {
-    src: '/assets/aistudio/heritage-hero_6e2f7250.webp',
+    src: `${import.meta.env.BASE_URL}assets/aistudio/heritage-hero_6e2f7250.webp`,
     objectPosition: 'object-right',
   },
   {
-    src: '/assets/aistudio/market-house_acd1e82c.webp',
+    src: `${import.meta.env.BASE_URL}assets/aistudio/market-house_acd1e82c.webp`,
     objectPosition: 'object-center',
   },
   {
-    src: '/assets/aistudio/patterns_87e91ed5.webp',
+    src: `${import.meta.env.BASE_URL}assets/aistudio/patterns_87e91ed5.webp`,
     objectPosition: 'object-center',
   },
 ] as const;
@@ -3037,8 +3037,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       )}
 
       {/* Interactive Floating Add-To-Cart Popup Notification Toast (Only when checkout popup is closed) */}
-      {cartToast && !isMiniCheckoutOpen && !isCartOpen && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0 z-50 w-[calc(100%-2rem)] sm:w-96 pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-300">
+      {cartToast && !isMiniCheckoutOpen && !isCartOpen && !orderReceipt && (
+        <div role="status" aria-live="polite" className="fixed top-[76px] sm:top-[84px] left-1/2 -translate-x-1/2 sm:left-auto sm:right-6 sm:translate-x-0 z-50 w-[calc(100%-2rem)] sm:w-96 pointer-events-auto animate-in fade-in slide-in-from-top-4 duration-300">
           <div className={`p-3.5 sm:p-4 rounded-2xl border shadow-2xl flex items-center justify-between gap-3.5 backdrop-blur-xl ${
             isDark 
               ? 'bg-slate-900/95 border-indigo-500/40 text-white shadow-indigo-950/40' 

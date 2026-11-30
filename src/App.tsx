@@ -38,6 +38,7 @@ import {
 } from './types';
 import { Language } from './utils/translations';
 import { apiFetch, setAuthTokenProvider } from './utils/apiClient';
+import { IS_STATIC_DEMO } from './utils/staticDemo';
 import { copyText } from './utils/clipboard';
 import { readStoredArray, sanitizeSafeMediaUrl, createUniqueId } from './utils/guards';
 import { ViewSkeleton, toViewSkeletonVariant } from './components/ViewSkeleton';
@@ -700,6 +701,7 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     let unsubscribe = () => {};
+    if (IS_STATIC_DEMO) return;
 
     void (async () => {
       const firebase = await import('./firebase');
@@ -728,6 +730,7 @@ export default function App() {
   useEffect(() => {
     let cancelled = false;
     let unsubscribe = () => {};
+    if (IS_STATIC_DEMO) return;
 
     void (async () => {
       const [firebase, firestore] = await Promise.all([
@@ -784,6 +787,11 @@ export default function App() {
   }, []);
 
   const handleSignInWithGoogle = async () => {
+    if (IS_STATIC_DEMO) {
+      throw new Error(lang === 'am'
+        ? 'በዚህ ቅድመ እይታ በGoogle መግባት አይቻልም። ሁሉም ባህሪያት ያለ መግቢያ ይሰራሉ።'
+        : 'Google sign-in isn’t available in this preview. Everything else works without signing in.');
+    }
     try {
       const firebase = await import('./firebase');
       await firebase.signInWithPopup(firebase.auth, firebase.googleProvider);
@@ -796,8 +804,10 @@ export default function App() {
 
   const handleSignOut = async () => {
     try {
-      const firebase = await import('./firebase');
-      await firebase.signOut(firebase.auth);
+      if (!IS_STATIC_DEMO) {
+        const firebase = await import('./firebase');
+        await firebase.signOut(firebase.auth);
+      }
     } catch (error) {
       console.error('Sign-out error:', error);
     } finally {
@@ -1212,6 +1222,7 @@ export default function App() {
   };
 
   const handleRefreshFirebaseUser = async (): Promise<boolean> => {
+    if (IS_STATIC_DEMO) return false;
     const firebase = await import('./firebase');
     const current = firebase.auth.currentUser;
     if (!current) {
@@ -1270,6 +1281,10 @@ export default function App() {
       );
     } catch {
       // Ignore localStorage quota failures
+    }
+
+    if (IS_STATIC_DEMO) {
+      return { syncedToCloud: false };
     }
 
     const [firebase, authMod, firestore] = await Promise.all([
@@ -1587,7 +1602,7 @@ export default function App() {
             onOpenAccountSettings={openAccountSettings}
             isDark={isDark}
             lang={lang}
-            isSignedIn={Boolean(firebaseUser)}
+            isSignedIn={Boolean(firebaseUser) || IS_STATIC_DEMO}
             onOpenAuthModal={() => setIsAuthModalOpen(true)}
           />
         )}
@@ -1657,7 +1672,7 @@ export default function App() {
             onCompleteKYC={handleCompleteKYC}
             isDark={isDark}
             lang={lang}
-            isSignedIn={Boolean(firebaseUser)}
+            isSignedIn={Boolean(firebaseUser) || IS_STATIC_DEMO}
             onOpenAuthModal={() => setIsAuthModalOpen(true)}
           />
         </React.Suspense>

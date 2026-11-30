@@ -384,7 +384,7 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
                     <span className="text-xs text-slate-400 block mt-0.5">
                       {lang === 'am'
                         ? `የታዘዘው: ${selectedOrder.timestamp} · ${selectedOrder.paymentGateway.toUpperCase()}`
-                        : `Placed on ${selectedOrder.timestamp} via ${selectedOrder.paymentGateway.toUpperCase()}`}
+                        : `Placed ${selectedOrder.timestamp} · ${selectedOrder.paymentGateway.replace(/_/g, ' ').toUpperCase()}`}
                     </span>
                   </div>
 
@@ -410,7 +410,7 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
 
                   <div className="relative">
                     {/* Background Progress Track */}
-                    <div className="hidden md:block absolute top-1/2 left-6 right-6 -translate-y-1/2 h-1 bg-slate-200 dark:bg-slate-800 z-0">
+                    <div className="hidden md:block absolute top-[18px] left-[10%] right-[10%] -translate-y-1/2 h-1 rounded-full bg-slate-200 dark:bg-slate-800 z-0" aria-hidden="true">
                       <div 
                         className="h-full bg-gradient-to-r from-indigo-500 to-indigo-500 transition-all duration-500"
                         style={{ width: `${(getStepIndex(selectedOrder.status) / (statusSteps.length - 1)) * 100}%` }}
@@ -425,7 +425,7 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
                         const isCurrent = idx === activeIdx;
 
                         return (
-                          <div key={step.key} className="flex md:flex-col items-center gap-3 md:text-center">
+                          <div key={step.key} className="flex md:flex-col items-center gap-3 md:text-center" aria-current={isCurrent ? 'step' : undefined}>
                             <div className={`w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 transition-all shadow-sm ${
                               isDone
                                 ? isCurrent

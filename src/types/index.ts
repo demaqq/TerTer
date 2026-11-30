@@ -168,7 +168,7 @@ export interface ProductItem {
   reviewCount: number;
   salesCount: number;
   isP2P: boolean;
-  deliveryOption: 'Instant Download' | 'Express Express Shipping' | 'Standard Freight' | 'Live Stream Access' | 'Digital Ticket Pass' | 'Addis Moto Express' | 'Same-Day Courier' | 'Free Delivery';
+  deliveryOption: 'Instant Download' | 'Express Shipping' | 'Standard Freight' | 'Live Stream Access' | 'Digital Ticket Pass' | 'Addis Moto Express' | 'Same-Day Courier' | 'Free Delivery';
   freeDelivery?: boolean;
   // Managed Merchant of Record & Anonymous Verification fields:
   isAnonymous?: boolean;

@@ -78,7 +78,7 @@ export const CustomerDeliveryHubView: React.FC<CustomerDeliveryHubViewProps> = (
       }`}>
         <div className="pointer-events-none absolute inset-y-0 right-0 w-full md:w-[55%]" aria-hidden="true">
           <img
-            src="/assets/aistudio/market-house_acd1e82c.webp"
+            src={`${import.meta.env.BASE_URL}assets/aistudio/market-house_acd1e82c.webp`}
             alt=""
             referrerPolicy="no-referrer"
             decoding="async"

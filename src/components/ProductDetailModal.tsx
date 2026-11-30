@@ -278,8 +278,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
           <div className="p-3.5 sm:p-4 flex flex-col justify-between space-y-3">
             <div className="space-y-2.5">
               
-              {/* Seller Header */}
-              <div className={`flex items-center justify-between pb-2 border-b text-xs ${
+              {/* Seller Header (right padding keeps clear of the floating close button) */}
+              <div className={`flex items-center justify-between gap-2 pb-2 pr-10 border-b text-xs ${
                 isDark ? 'border-slate-800' : 'border-slate-200'
               }`}>
                 <div className="flex items-center gap-2">
@@ -411,7 +411,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                   </span>
                   <span className="text-xs sm:text-sm font-black font-mono text-indigo-700 dark:text-indigo-400">
                     {userMode === 'shopper' 
-                      ? `+Br ${pricingPreview?.loyaltyRewardETB ?? 0} ${lang === 'am' ? 'ነጥብ' : 'Rewards'}`
+                      ? `+${(pricingPreview?.loyaltyRewardETB ?? 0).toLocaleString()} ${lang === 'am' ? 'ነጥብ' : 'pts'}`
                       : `+${pricingPreview?.pvPoints ?? product.pvPoints} PV`
                     }
                   </span>

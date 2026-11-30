@@ -113,7 +113,7 @@ export const CustomerReviewsView: React.FC<CustomerReviewsViewProps> = ({
       }`}>
         <div className="pointer-events-none absolute inset-y-0 right-0 w-full md:w-[45%]" aria-hidden="true">
           <img
-            src="/assets/aistudio/patterns_87e91ed5.webp"
+            src={`${import.meta.env.BASE_URL}assets/aistudio/patterns_87e91ed5.webp`}
             alt=""
             referrerPolicy="no-referrer"
             decoding="async"

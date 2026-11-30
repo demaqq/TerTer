@@ -24,7 +24,7 @@ import addisSummitImg from '../assets/images/product_event_addis_summit_17951981
 import womanMerchantAvatarImg from '../assets/images/avatar_woman_merchant_1795198105113.jpg';
 import partnerPortraitAvatarImg from '../assets/images/avatar_partner_portrait_1795198104485.jpg';
 
-export const HERO_MARKETPLACE_BANNER = '/assets/aistudio/heritage-hero_6e2f7250.webp';
+export const HERO_MARKETPLACE_BANNER = `${import.meta.env.BASE_URL}assets/aistudio/heritage-hero_6e2f7250.webp`;
 export const DEFAULT_LOCAL_AVATAR = partnerPortraitAvatarImg;
 
 export const LOCAL_PRODUCT_IMAGE_BY_TYPE: Record<ProductItem['productType'], string> = {
@@ -389,7 +389,7 @@ export const INITIAL_PRODUCTS: ProductItem[] = [
     isAnonymous: true,
     verificationStatus: 'pending_review',
     curatorBadge: 'Demo listing',
-    deliveryOption: 'Express Express Shipping',
+    deliveryOption: 'Express Shipping',
     freeDelivery: false,
     safetyCertified: true,
     isHarmfulScreened: true,
