@@ -316,7 +316,7 @@ export const D3CommissionTaxChart: React.FC<D3CommissionTaxChartProps> = ({
                 <span className="font-bold">{formatBirr(hoveredMonth.grossEarnings)}</span>
               </div>
               <div className={`flex items-center justify-between gap-3 ${isDark ? 'text-rose-400' : 'text-rose-600'}`}>
-                <span>Example deduction:</span>
+                <span>{lang === 'am' ? 'ምሳሌያዊ ቅነሳ:' : 'Example deduction:'}</span>
                 <span className="font-bold">-{formatBirr(hoveredMonth.taxWithheld)}</span>
               </div>
               <div className={`flex items-center justify-between gap-3 pt-1 border-t font-extrabold ${

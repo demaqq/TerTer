@@ -62,6 +62,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const [isTaxFilingModalOpen, setIsTaxFilingModalOpen] = useState(false);
 
   const t = translations[lang];
+  const L = (en: string, am: string) => (lang === 'am' ? am : en);
   const { config } = useCommerceConfig();
   const ranks = config.ranks;
 
@@ -171,15 +172,15 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               <div>
                 <div className="flex items-center gap-2 text-xs font-medium text-slate-500 mb-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  <span>Demo network data</span>
+                  <span>{L('Demo network data', 'የሙከራ አውታረ መረብ መረጃ')}</span>
                   <span className="text-slate-300 dark:text-slate-700">•</span>
                   <span>Sponsor: {currentUser.sponsorName}</span>
                 </div>
                 <h1 className={`text-2xl sm:text-3xl font-bold tracking-tight font-display ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                  Welcome back, {currentUser.name}
+                  {L('Welcome back,', 'እንኳን ደህና መጡ፣')} {currentUser.name}
                 </h1>
                 <p className={`text-sm mt-1.5 max-w-2xl ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Sample commission, sales-volume and network metrics. Not verified earnings or live activity.
+                  {L('Sample commission, sales-volume and network metrics. Not verified earnings or live activity.', 'የኮሚሽን፣ የሽያጭ መጠንና የአውታረ መረብ መረጃዎች ምሳሌ ናቸው። የተረጋገጠ ገቢ ወይም ቀጥታ እንቅስቃሴ አይደሉም።')}
                 </p>
               </div>
 
@@ -189,7 +190,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               }`}>
                 <div className="flex items-center justify-between text-xs">
                   <span className={`flex items-center gap-1.5 font-medium ${isDark ? 'text-slate-300' : 'text-slate-600'}`}>
-                    <Share2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" /> Personal referral link
+                    <Share2 className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400" /> {L('Personal referral link', 'የግል የመጋበዣ ሊንክ')}
                   </span>
                   <span className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">Tier 1</span>
                 </div>
@@ -215,7 +216,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                     onClick={handleTriggerSimulatedLead}
                     className={`text-xs font-medium transition-colors flex items-center gap-1 ${isDark ? 'text-slate-400 hover:text-white' : 'text-slate-500 hover:text-slate-900'}`}
                   >
-                    <Zap className="w-3 h-3" /> Simulate demo lead
+                    <Zap className="w-3 h-3" /> {L('Simulate demo lead', 'የሙከራ ደንበኛ አስመስል')}
                   </button>
                   <span className="font-mono">{currentUser.refCode}</span>
                 </div>
@@ -299,7 +300,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         }`}>
           <div className="flex items-center justify-between">
             <span className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Personal Volume (PV)
+              {L('Personal Volume (PV)', 'የግል የሽያጭ መጠን (PV)')}
             </span>
             <div className="w-9 h-9 rounded-xl bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-500 font-bold">
               <TrendingUp className="w-5 h-5" />
@@ -324,7 +325,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         }`}>
           <div className="flex items-center justify-between">
             <span className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Group/Team Volume (GV)
+              {L('Group/Team Volume (GV)', 'የቡድን የሽያጭ መጠን (GV)')}
             </span>
             <div className="w-9 h-9 rounded-xl bg-purple-500/10 border border-purple-500/20 flex items-center justify-center text-purple-500 font-bold">
               <Activity className="w-5 h-5" />
@@ -349,7 +350,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
         }`}>
           <div className="flex items-center justify-between">
             <span className={`text-xs font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              Active Network Team
+              {L('Active Network Team', 'ንቁ የአውታረ መረብ ቡድን')}
             </span>
             <div className="w-9 h-9 rounded-xl bg-pink-500/10 border border-pink-500/20 flex items-center justify-center text-pink-500 font-bold">
               <Users className="w-5 h-5" />
@@ -360,12 +361,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               {currentUser.totalNetworkCount} <span className="text-xs text-slate-500 font-sans font-normal">Members</span>
             </div>
             <div className={`text-xs mt-2 flex items-center justify-between ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              <span>Directs: <strong className="text-indigo-500">{currentUser.directReferralsCount} active</strong></span>
+              <span>{L('Directs', 'ቀጥተኛ አባላት')}: <strong className="text-indigo-500">{currentUser.directReferralsCount} {L('active', 'ንቁ')}</strong></span>
               <button 
                 onClick={() => setActiveTab('network')}
                 className="text-pink-600 hover:text-pink-700 dark:text-pink-400 dark:hover:text-pink-300 font-bold underline"
               >
-                View Tree →
+                {L('View tree →', 'ዛፉን እይ →')}
               </button>
             </div>
           </div>
@@ -405,10 +406,10 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
               <div>
                 <h2 className={`text-lg font-bold font-display flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   <TrendingUp className="w-5 h-5 text-indigo-500" />
-                  Commission Earnings Velocity
+                  {L('Commission Earnings Velocity', 'የኮሚሽን ገቢ ፍጥነት')}
                 </h2>
                 <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                  Real-time breakdown of direct & downline tier override revenue
+                  {L('Breakdown of direct and downline override revenue', 'የቀጥተኛ ሽያጭና የወራጅ መረብ ገቢ ዝርዝር')}
                 </p>
               </div>
               <div className={`flex items-center gap-1 p-1 rounded-xl border ${
@@ -462,8 +463,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             isDark ? 'border-slate-800/80 text-slate-400' : 'border-slate-200 text-slate-600'
           }`}>
             <div className="flex items-center gap-4">
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> Tier 1 Direct Commissions</span>
-              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-pink-500" /> Tier 2-5 Network Overrides</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-indigo-500" /> {L('Tier 1 direct commissions', 'ደረጃ 1 ቀጥተኛ ኮሚሽን')}</span>
+              <span className="flex items-center gap-1.5"><span className="w-2.5 h-2.5 rounded-full bg-pink-500" /> {L('Tier 2–5 network overrides', 'ደረጃ 2–5 የአውታረ መረብ ኮሚሽን')}</span>
             </div>
             <div className="font-mono text-indigo-500 font-bold">
               Lifetime Earned: {currentUser.wallet.lifetimeEarned.toLocaleString('en-US', { minimumFractionDigits: 2 })} Br
@@ -564,13 +565,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             isDark ? 'border-slate-800' : 'border-slate-200'
           }`}>
             <h3 className={`text-base font-bold font-display flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              <Clock className="w-4 h-4 text-indigo-500" /> Demo Commission Activity
+              <Clock className="w-4 h-4 text-indigo-500" /> {L('Demo commission activity', 'የሙከራ ኮሚሽን እንቅስቃሴ')}
             </h3>
             <button 
               onClick={() => setActiveTab('wallet')}
               className="text-xs text-indigo-500 hover:text-indigo-600 font-bold"
             >
-              View Full Audit →
+              {L('View full ledger →', 'ሙሉ መዝገቡን እይ →')}
             </button>
           </div>
 
@@ -592,7 +593,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                       {tx.productName || tx.type.replace('_', ' ').toUpperCase()}
                     </div>
                     <div className="text-[11px] text-slate-500">
-                      {tx.downlineName ? `Via ${tx.downlineName}` : tx.buyerName ? `Buyer: ${tx.buyerName}` : 'System Dividend'} • <span className="font-mono text-[10px]">{tx.timestamp.length >= 19 ? tx.timestamp.substring(11, 19) : tx.timestamp}</span>
+                      {tx.downlineName ? L(`Via ${tx.downlineName}`, `በ${tx.downlineName} በኩል`) : tx.buyerName ? `${L('Buyer', 'ገዢ')}: ${tx.buyerName}` : L('System dividend', 'የስርዓት ትርፍ ድርሻ')} • <span className="font-mono text-[10px]">{tx.timestamp.length >= 19 ? tx.timestamp.substring(11, 19) : tx.timestamp}</span>
                     </div>
                   </div>
                 </div>
@@ -618,13 +619,13 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             isDark ? 'border-slate-800' : 'border-slate-200'
           }`}>
             <h3 className={`text-base font-bold font-display flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              <Zap className="w-4 h-4 text-amber-500" /> Top Performing Downlines
+              <Zap className="w-4 h-4 text-amber-500" /> {L('Top performing downlines', 'ከፍተኛ አፈጻጸም ያላቸው አባላት')}
             </h3>
             <button 
               onClick={() => setActiveTab('network')}
               className="text-xs text-indigo-500 hover:text-indigo-600 font-bold"
             >
-              Explore Network →
+              {L('Explore network →', 'አውታረ መረቡን እይ →')}
             </button>
           </div>
 

@@ -27,6 +27,7 @@ export const ProductSalesTrendsChart: React.FC<ProductSalesTrendsChartProps> = (
   lang,
 }) => {
   const t = translations[lang];
+  const L = (en: string, am: string) => (lang === 'am' ? am : en);
   const [selectedProductId, setSelectedProductId] = useState<string>('all');
 
   // Generate deterministic 30-day trend data based on selected product or all
@@ -95,7 +96,7 @@ export const ProductSalesTrendsChart: React.FC<ProductSalesTrendsChartProps> = (
             <option value="all">📊 {lang === 'am' ? 'ሁሉም ምርቶች (ድምር)' : 'All Offerings (Aggregated)'}</option>
             {products.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.productType === 'lecture' ? '🎓' : p.productType === 'video' ? '🎬' : p.productType === 'music' ? '🎵' : p.productType === 'ticket' ? '🎟️' : '📦'} {p.name} ({p.price.toLocaleString()} Br)
+                {p.productType === 'lecture' ? '🎓' : p.productType === 'video' ? '🎬' : p.productType === 'music' ? '🎵' : p.productType === 'ticket' ? '🎟️' : '📦'} {lang === 'am' && p.nameAm ? p.nameAm : p.name} ({p.price.toLocaleString()} Br)
               </option>
             ))}
           </select>
@@ -107,7 +108,7 @@ export const ProductSalesTrendsChart: React.FC<ProductSalesTrendsChartProps> = (
         <div className={`p-3 rounded-xl border text-xs ${
           isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'
         }`}>
-          <span className={`block text-[10px] uppercase font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>30-Day Revenue</span>
+          <span className={`block text-[10px] uppercase font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{L('30-day revenue', 'የ30 ቀን ገቢ')}</span>
           <span className="text-base font-black text-indigo-600 dark:text-indigo-500 font-mono tabular-nums">
             {totalRevenue.toLocaleString()} Br
           </span>
@@ -115,23 +116,23 @@ export const ProductSalesTrendsChart: React.FC<ProductSalesTrendsChartProps> = (
         <div className={`p-3 rounded-xl border text-xs ${
           isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'
         }`}>
-          <span className={`block text-[10px] uppercase font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>30-Day Units Sold</span>
+          <span className={`block text-[10px] uppercase font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{L('30-day units sold', 'በ30 ቀን የተሸጡ')}</span>
           <span className="text-base font-black text-indigo-600 dark:text-indigo-400 font-mono tabular-nums">
-            {totalUnits.toLocaleString()} units
+            {totalUnits.toLocaleString()} {L('units', 'ብዛት')}
           </span>
         </div>
         <div className={`p-3 rounded-xl border text-xs ${
           isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'
         }`}>
-          <span className={`block text-[10px] uppercase font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Avg Daily Run-Rate</span>
+          <span className={`block text-[10px] uppercase font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{L('Average per day', 'የቀን አማካይ')}</span>
           <span className="text-base font-black text-purple-600 dark:text-purple-400 font-mono tabular-nums">
-            {Math.round(totalRevenue / 30).toLocaleString()} Br/day
+            {Math.round(totalRevenue / 30).toLocaleString()} {L('Br/day', 'ብር/ቀን')}
           </span>
         </div>
         <div className={`p-3 rounded-xl border text-xs ${
           isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-50 border-slate-200'
         }`}>
-          <span className={`block text-[10px] uppercase font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Est. Downline Overrides</span>
+          <span className={`block text-[10px] uppercase font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{L('Est. downline overrides', 'የሚገመት የወራጅ ኮሚሽን')}</span>
           <span className="text-base font-black text-amber-600 dark:text-amber-500 font-mono tabular-nums">
             {Math.round(totalRevenue * 0.12).toLocaleString()} Br
           </span>

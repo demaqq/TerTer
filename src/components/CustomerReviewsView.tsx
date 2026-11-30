@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { CustomerOrder, CustomerReview, ProductItem } from '../types';
 import { Language, translations } from '../utils/translations';
+import { localizeRelativeTime } from '../utils/relativeTime';
 import { createUniqueId } from '../utils/guards';
 
 interface CustomerReviewsViewProps {
@@ -248,7 +249,7 @@ export const CustomerReviewsView: React.FC<CustomerReviewsViewProps> = ({
                         )}
                       </h4>
                       <span className="text-[10px] text-slate-400 block">
-                        📍 {rev.location} · {rev.date}
+                        📍 {rev.location} · {localizeRelativeTime(rev.date, lang)}
                       </span>
                     </div>
                   </div>

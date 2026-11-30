@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { CustomerOrder, CustomerOrderStatus, OrderDisputeCase, RefundBreakdownSantim } from '../types';
 import { Language, translations } from '../utils/translations';
+import { localizeRelativeTime } from '../utils/relativeTime';
 import { copyText } from '../utils/clipboard';
 import { apiFetch } from '../utils/apiClient';
 import { createUniqueId } from '../utils/guards';
@@ -348,7 +349,7 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
                       <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
                         Br {ord.totalETB.toLocaleString()}
                       </span>
-                      <span>{ord.timestamp}</span>
+                      <span>{localizeRelativeTime(ord.timestamp, lang)}</span>
                     </div>
                   </div>
                 );
@@ -383,7 +384,7 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
                     </div>
                     <span className="text-xs text-slate-400 block mt-0.5">
                       {lang === 'am'
-                        ? `የታዘዘው: ${selectedOrder.timestamp} · ${selectedOrder.paymentGateway.toUpperCase()}`
+                        ? `የታዘዘው: ${localizeRelativeTime(selectedOrder.timestamp, lang)} · ${selectedOrder.paymentGateway.toUpperCase()}`
                         : `Placed ${selectedOrder.timestamp} · ${selectedOrder.paymentGateway.replace(/_/g, ' ').toUpperCase()}`}
                     </span>
                   </div>

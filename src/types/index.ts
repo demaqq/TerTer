@@ -225,6 +225,9 @@ export interface NotificationEvent {
   type: 'lead_click' | 'new_downline' | 'commission_earned' | 'rank_up' | 'payout_processed' | 'order_status';
   title: string;
   message: string;
+  /** Optional Amharic versions; fall back to title/message. */
+  titleAm?: string;
+  messageAm?: string;
   read: boolean;
   amount?: number;
 }

@@ -42,6 +42,7 @@ import {
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { ProductItem, CartItem, AffiliateUser, ProductType, UserMode, CustomerOrder, CheckoutSimulationResponse, CircleProfile, CircleRecommendation } from '../types';
 import { Language, translations } from '../utils/translations';
+import { localizeDeliveryOption, localizeEta, localizeSellerName } from '../utils/displayText';
 import { LOCAL_PRODUCT_IMAGE_BY_TYPE } from '../data/mockData';
 import { useCommerceConfig } from '../hooks/useCommerceConfig';
 import { apiFetch } from '../utils/apiClient';
@@ -1206,7 +1207,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               </option>
               {uniqueSellers.map((seller) => (
                 <option key={seller} value={seller} className={isDark ? 'bg-slate-950 text-slate-200' : 'bg-white text-slate-900'}>
-                  {seller}
+                  {localizeSellerName(seller, lang)}
                 </option>
               ))}
             </select>
@@ -1560,7 +1561,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       <ShieldCheck className="w-2.5 h-2.5 text-slate-600 dark:text-slate-400" />
                     </div>
                     <span className={`font-medium truncate ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                      {product.sellerName}
+                      {localizeSellerName(product.sellerName, lang)}
                     </span>
                     {product.safetyCertified && (
                       <span className={`hidden sm:inline ml-auto shrink-0 text-[9px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
@@ -1629,7 +1630,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       <span className="truncate">
                         {hasFreeDelivery(product)
                           ? (lang === 'am' ? 'ነፃ ማድረሻ' : 'Free delivery')
-                          : (product.deliveryOption || t.demoOnly)}
+                          : (localizeDeliveryOption(product.deliveryOption, lang) || t.demoOnly)}
                       </span>
                     </div>
                   </div>
@@ -1828,7 +1829,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
                           <div className="flex items-center gap-1 text-[10px] text-slate-600 dark:text-slate-400 truncate mt-0.5">
                             <span>{lang === 'am' ? 'ሻጭ:' : 'Seller:'}</span>
-                            <span className="font-semibold text-indigo-700 dark:text-indigo-400 truncate">{item.product.sellerName}</span>
+                            <span className="font-semibold text-indigo-700 dark:text-indigo-400 truncate">{localizeSellerName(item.product.sellerName, lang)}</span>
                           </div>
                         </div>
 
@@ -2218,7 +2219,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   <div>
                     <div className="flex items-center gap-1.5">
                       <h3 className="font-extrabold text-xs sm:text-sm font-display leading-tight">
-                        {lang === 'am' ? 'ፈጣን ክፍያ (Instant Checkout)' : 'Instant Checkout'}
+                        {lang === 'am' ? 'ፈጣን ክፍያ' : 'Instant Checkout'}
                       </h3>
                       <span className={`text-[10px] font-mono font-bold px-1.5 py-0.2 rounded-full ${
                         isDark ? 'bg-indigo-500/20 text-indigo-400' : 'bg-indigo-100 text-indigo-800 border border-indigo-200'
@@ -2400,7 +2401,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   >
                     {commerceConfig.addisSubcities.map(s => (
                       <option key={s.id} value={s.name}>
-                        📍 {s.name} ({s.eta})
+                        📍 {s.name} ({localizeEta(s.eta, lang)})
                       </option>
                     ))}
                   </select>

@@ -55,6 +55,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
   onOpenAuthModal,
 }) => {
   const t = translations[lang];
+  const L = (en: string, am: string) => (lang === 'am' ? am : en);
   const [isPayoutModalOpen, setIsPayoutModalOpen] = useState(false);
   const [isProjectionOpen, setIsProjectionOpen] = useState(false);
 
@@ -250,7 +251,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
         <div>
           <div className="flex items-center gap-2 text-xs font-medium text-slate-500 mb-2">
             <Wallet className="w-4 h-4" />
-            <span>Demo wallet & payout simulator</span>
+            <span>{L('Demo wallet & payout simulator', 'የሙከራ ቦርሳና የክፍያ ማስመሰያ')}</span>
           </div>
           <h1 className={`text-2xl font-bold font-display tracking-tight ${isDark ? 'text-white' : 'text-slate-900'}`}>
             {lang === 'am' ? 'የአጋር ገቢና ክፍያዎች' : 'Affiliate Earnings & Payouts'}
@@ -503,10 +504,10 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
         }`}>
           <div>
             <h2 className={`text-base font-bold font-display flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              <Sliders className="w-4 h-4 text-indigo-500" />               Demo Payout Preferences
+              <Sliders className="w-4 h-4 text-indigo-500" /> {L('Demo payout preferences', 'የሙከራ የክፍያ ምርጫዎች')}
             </h2>
             <p className={`text-xs ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-              Preferences are simulated only. No automated payout or payment-provider connection is active.
+              {L('Preferences are simulated only. No automated payout or payment provider is connected.', 'ምርጫዎቹ ማስመሰያ ብቻ ናቸው። ራስ-ሰር ክፍያ ወይም የክፍያ አገልግሎት አልተገናኘም።')}
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -519,7 +520,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
               onClick={handleSaveAutoSettings}
               className="px-4 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-xl shadow transition-colors"
             >
-              Save Preferences
+              {L('Save preferences', 'ምርጫዎችን አስቀምጥ')}
             </button>
           </div>
         </div>
@@ -531,12 +532,15 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
             isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-200'
           }`}>
             <div>
-              <span className={`font-bold block ${isDark ? 'text-white' : 'text-slate-900'}`}>Demo auto-payout toggle</span>
-              <span className="text-[11px] text-slate-500">Changes a demo preference only</span>
+              <span className={`font-bold block ${isDark ? 'text-white' : 'text-slate-900'}`}>{L('Demo auto-payout', 'የሙከራ ራስ-ሰር ክፍያ')}</span>
+              <span className="text-[11px] text-slate-500">{L('Changes a demo preference only', 'የሙከራ ምርጫን ብቻ ይቀይራል')}</span>
             </div>
             <button
               type="button"
               onClick={() => setAutoEnabled(!autoEnabled)}
+              role="switch"
+              aria-checked={autoEnabled}
+              aria-label={L('Demo auto-payout', 'የሙከራ ራስ-ሰር ክፍያ')}
               className={`w-12 h-6 rounded-full transition-colors relative p-1 cursor-pointer ${
                 autoEnabled ? 'bg-indigo-500' : isDark ? 'bg-slate-700' : 'bg-slate-300'
               }`}
@@ -549,7 +553,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
           <div className={`p-4 rounded-xl border ${
             isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-200'
           }`}>
-            <span className={`font-bold block mb-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>Minimum Payout Threshold</span>
+            <span className={`font-bold block mb-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>{L('Minimum payout threshold', 'ዝቅተኛ የክፍያ መጠን')}</span>
             <select
               value={autoThreshold}
               onChange={(e) => setAutoThreshold(parseInt(e.target.value))}
@@ -916,8 +920,8 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
               isDark ? 'border-slate-800 bg-slate-950/50' : 'border-slate-200 bg-slate-50'
             }`}>
               <div>
-                <h3 className="text-sm sm:text-base font-bold font-display">Demo payout simulation</h3>
-                <p className="text-[11px] text-slate-600 dark:text-slate-400">This form does not connect to a payment provider or transfer funds.</p>
+                <h3 className="text-sm sm:text-base font-bold font-display">{L('Demo payout simulation', 'የክፍያ ሙከራ')}</h3>
+                <p className="text-[11px] text-slate-600 dark:text-slate-400">{L('This form does not connect to a payment provider or transfer funds.', 'ይህ ቅጽ ከክፍያ አገልግሎት ጋር አይገናኝም፤ ገንዘብም አያስተላልፍም።')}</p>
               </div>
 
               <button
@@ -1009,7 +1013,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
 
                 <div>
                   <label className="block font-semibold text-slate-800 dark:text-slate-200 mb-1">
-                    {lang === 'am' ? 'የክፍያ መቀበያ መንገድ (Payment Gateway)' : 'Settlement Gateway'}
+                    {lang === 'am' ? 'የክፍያ መቀበያ መንገድ' : 'Settlement Gateway'}
                   </label>
                   <select
                     value={selectedGateway}
@@ -1027,13 +1031,13 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
                       isDark ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
                     }`}
                   >
-                    <option value="telebirr">🟢 ቴሌብር (Telebirr — demo only)</option>
-                    <option value="ebirr">🟡 ኢ-ብር (eBirr — demo only)</option>
-                    <option value="cbe_birr">🟣 ሲቢኢ ብር (CBE Birr — demo only)</option>
-                    <option value="cbe_bank">🏦 የኢትዮጵያ ንግድ ባንክ (CBE Direct Bank Transfer)</option>
-                    <option value="boa_bank">🦁 አቢሲኒያ ባንክ (Bank of Abyssinia / BOA Apollo)</option>
-                    <option value="awash_bank">🏛️ አዋሽ ባንክ (Awash Bank Direct Transfer)</option>
-                    <option value="chapa">⚡ Chapa Payment Gateway (All Ethiopian Banks)</option>
+                    <option value="telebirr">{L('Telebirr (demo)', 'ቴሌብር (ሙከራ)')}</option>
+                    <option value="ebirr">{L('eBirr (demo)', 'ኢ-ብር (ሙከራ)')}</option>
+                    <option value="cbe_birr">{L('CBE Birr (demo)', 'ሲቢኢ ብር (ሙከራ)')}</option>
+                    <option value="cbe_bank">{L('Commercial Bank of Ethiopia transfer', 'የኢትዮጵያ ንግድ ባንክ ዝውውር')}</option>
+                    <option value="boa_bank">{L('Bank of Abyssinia transfer', 'የአቢሲኒያ ባንክ ዝውውር')}</option>
+                    <option value="awash_bank">{L('Awash Bank transfer', 'የአዋሽ ባንክ ዝውውር')}</option>
+                    <option value="chapa">{L('Chapa (all Ethiopian banks)', 'ቻፓ (ሁሉም የኢትዮጵያ ባንኮች)')}</option>
                   </select>
                 </div>
 

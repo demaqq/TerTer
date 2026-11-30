@@ -161,7 +161,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className={`text-lg sm:text-xl font-bold font-display ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                {lang === 'am' ? 'የአውታረ መረብ እድገትና የገቢ ትንበያ ስሌት (Revenue Simulator)' : 'Network Growth & Revenue Projection Calculator'}
+                {lang === 'am' ? 'የአውታረ መረብ እድገትና የገቢ ትንበያ ስሌት' : 'Network Growth & Revenue Projection Calculator'}
               </h2>
               <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border font-mono ${rankBadgeColor}`}>
                 ★ {getRankTranslation(projectionData.projectedRank, lang)}
@@ -246,7 +246,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
             <div className="flex justify-between items-center text-xs">
               <label className={`font-bold flex items-center gap-1.5 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                 <Layers className="w-4 h-4 text-purple-500" />
-                <span>{lang === 'am' ? 'የወራጅ ማባዣ ምጣኔ (Duplication Factor):' : 'Downline Duplication Factor (T2–T7):'}</span>
+                <span>{lang === 'am' ? 'የወራጅ ማባዣ ምጣኔ:' : 'Downline Duplication Factor (T2–T7):'}</span>
               </label>
               <span className="font-black font-mono text-sm text-purple-600 dark:text-purple-400">
                 {duplicationFactor.toFixed(1)}x {lang === 'am' ? 'ማባዣ' : 'Replication'}
@@ -367,7 +367,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-indigo-500/20">
               <div>
                 <span className="text-xs uppercase font-bold text-indigo-600 dark:text-indigo-400 tracking-wider">
-                  {lang === 'am' ? 'የሚጠበቅ ወርሃዊ የተጣራ ገቢ (Monthly Net Payout)' : 'Projected Monthly Net Take-Home'}
+                  {lang === 'am' ? 'የሚጠበቅ ወርሃዊ የተጣራ ገቢ' : 'Projected Monthly Net Take-Home'}
                 </span>
                 <div className={`text-3xl sm:text-4xl font-black font-mono tabular-nums mt-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   {displayMoney(projectionData.netTakeHomeMonthlyETB)}
@@ -376,7 +376,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
 
               <div className="text-left sm:text-right">
                 <span className="text-xs uppercase font-bold text-slate-500 tracking-wider">
-                  {lang === 'am' ? 'ዓመታዊ የተጣራ ትንበያ (Annual Net)' : 'Annualized Projected Net'}
+                  {lang === 'am' ? 'ዓመታዊ የተጣራ ትንበያ' : 'Annualized Projected Net'}
                 </span>
                 <div className="text-xl sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 font-mono tabular-nums mt-1">
                   {displayMoney(projectionData.netTakeHomeAnnualETB)}
@@ -468,7 +468,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
             <div className={`p-2.5 border-t flex items-center justify-between text-xs font-bold ${
               isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
             }`}>
-              <span className="font-sans">Gross Total Monthly Potential:</span>
+              <span className="font-sans">{lang === 'am' ? 'ጠቅላላ ወርሃዊ አቅም:' : 'Gross total monthly potential:'}</span>
               <span className="text-indigo-500 font-mono text-sm">{displayMoney(projectionData.grossMonthlyIncomeETB)}</span>
             </div>
           </div>

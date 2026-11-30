@@ -813,6 +813,8 @@ export const INITIAL_NOTIFICATIONS: NotificationEvent[] = [
     type: 'lead_click',
     title: '🔥 High Intent Lead Detected',
     message: 'Visitor from LinkedIn clicked your custom referral link for ZenBio Matcha!',
+    titleAm: '🔥 ከፍተኛ ፍላጎት ያለው ደንበኛ',
+    messageAm: 'ከLinkedIn የመጣ ጎብኚ ለZenBio Matcha ያዘጋጁትን የመጋበዣ ሊንክ ተጫነ።',
     read: false
   },
   {
@@ -821,6 +823,8 @@ export const INITIAL_NOTIFICATIONS: NotificationEvent[] = [
     type: 'commission_earned',
     title: '💰 Commission Alert: +Br 3,450.00',
     message: 'Tier 1 downline Marcus Sterling sold AeroVolt Solar Station to Kevin M.',
+    titleAm: '💰 የኮሚሽን ማሳወቂያ: +Br 3,450.00',
+    messageAm: 'የደረጃ 1 አባልዎ Marcus Sterling የAeroVolt የፀሐይ ኃይል ጣቢያ ለKevin M. ሸጧል።',
     read: false,
     amount: 3450.00
   },
@@ -830,6 +834,8 @@ export const INITIAL_NOTIFICATIONS: NotificationEvent[] = [
     type: 'new_downline',
     title: '⚡ New Downline Affiliate Joined',
     message: 'Amara Okafor signed up in your Tier 1 network via ref link TER-ALEX77.',
+    titleAm: '⚡ አዲስ አባል ተቀላቅሏል',
+    messageAm: 'Amara Okafor በመጋበዣ ሊንክ TER-ALEX77 በደረጃ 1 አውታረ መረብዎ ተመዝግቧል።',
     read: true
   },
   {
@@ -838,6 +844,8 @@ export const INITIAL_NOTIFICATIONS: NotificationEvent[] = [
     type: 'rank_up',
     title: '🏆 Demo rank progression',
     message: 'Sample retail volume unlocked additional commission levels. No rank bonus was paid.',
+    titleAm: '🏆 የሙከራ የደረጃ እድገት',
+    messageAm: 'የምሳሌ የሽያጭ መጠን ተጨማሪ የኮሚሽን ደረጃዎችን ከፍቷል። የደረጃ ጉርሻ አልተከፈለም።',
     read: true
   }
 ];

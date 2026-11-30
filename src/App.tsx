@@ -1573,6 +1573,7 @@ export default function App() {
         {activeTab === 'leads' && (
           <LeadCRMView
             isDark={isDark}
+            lang={lang}
           />
         )}
 

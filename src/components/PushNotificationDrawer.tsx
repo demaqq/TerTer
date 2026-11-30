@@ -302,10 +302,10 @@ export const PushNotificationDrawer: React.FC<PushNotificationDrawerProps> = ({
                 }`}
               >
                 <div className={`flex items-center justify-between text-[11px] font-mono mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                  <span className="font-extrabold text-indigo-700 dark:text-indigo-400">{notif.title}</span>
+                  <span className="font-extrabold text-indigo-700 dark:text-indigo-400">{lang === 'am' && notif.titleAm ? notif.titleAm : notif.title}</span>
                   <span className="text-[10px]">{notif.timestamp}</span>
                 </div>
-                <p className="text-xs leading-snug">{notif.message}</p>
+                <p className="text-xs leading-snug">{lang === 'am' && notif.messageAm ? notif.messageAm : notif.message}</p>
                 
                 {/* Simulated Automated SMS or Email Fallback logs for critical updates */}
                 <div className="mt-2.5 pt-1.5 border-t border-slate-200 dark:border-slate-800/40 flex flex-col gap-1 text-[10px] font-mono">
