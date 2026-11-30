@@ -7,6 +7,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { Language } from '../utils/translations';
+import { localizeEta } from '../utils/displayText';
 import { useCommerceConfig } from '../hooks/useCommerceConfig';
 import { apiFetch } from '../utils/apiClient';
 
@@ -211,7 +212,7 @@ export const CustomerDeliveryHubView: React.FC<CustomerDeliveryHubViewProps> = (
               >
                 {addisSubcities.map(sub => (
                   <option key={sub.id} value={sub.id}>
-                    📍 {sub.name} — {sub.eta} (Br {sub.feeETB})
+                    📍 {sub.name} — {localizeEta(sub.eta, lang)} (Br {sub.feeETB})
                   </option>
                 ))}
               </select>
@@ -254,7 +255,7 @@ export const CustomerDeliveryHubView: React.FC<CustomerDeliveryHubViewProps> = (
               </div>
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <span>{lang === 'am' ? 'ግምታዊ ጊዜ (ምሳሌ):' : 'Estimated Arrival:'}</span>
-                <span className="font-bold text-indigo-600 dark:text-indigo-400">{quote?.eta ?? selectedSubcity?.eta ?? '—'}</span>
+                <span className="font-bold text-indigo-600 dark:text-indigo-400">{localizeEta(quote?.eta ?? selectedSubcity?.eta ?? '—', lang)}</span>
               </div>
               <div className="flex items-center justify-between text-xs text-slate-400">
                 <span>{lang === 'am' ? 'የማድረሻ ዘዴ (ምሳሌ):' : 'Courier Service:'}</span>
@@ -314,7 +315,7 @@ export const CustomerDeliveryHubView: React.FC<CustomerDeliveryHubViewProps> = (
             >
               <div>
                 <h4 className="text-xs font-extrabold text-slate-900 dark:text-white">{city.name}</h4>
-                <p className="text-[10px] text-slate-400">{city.eta}</p>
+                <p className="text-[10px] text-slate-400">{localizeEta(city.eta, lang)}</p>
               </div>
               <span className="font-mono text-xs font-bold text-indigo-600 dark:text-indigo-400">
                 Br {city.feeETB}

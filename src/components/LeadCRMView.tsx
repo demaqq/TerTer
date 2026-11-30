@@ -14,12 +14,27 @@ import { LeadItem } from '../types';
 import { INITIAL_LEADS } from '../data/mockData';
 import { createUniqueId } from '../utils/guards';
 import { copyText } from '../utils/clipboard';
+import type { Language } from '../utils/translations';
+import { localizeRelativeTime } from '../utils/relativeTime';
 
 interface LeadCRMViewProps {
   isDark: boolean;
+  lang?: Language;
 }
 
-export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark }) => {
+export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark, lang = 'en' }) => {
+  const L = (en: string, am: string) => (lang === 'am' ? am : en);
+  const STATUS_LABELS: Record<string, [string, string]> = {
+    new: ['New', 'አዲስ'],
+    contacted: ['Contacted', 'ተገናኝቷል'],
+    webinar_attended: ['Watched lecture', 'ትምህርቱን ተከታትሏል'],
+    qualified: ['Qualified', 'ብቁ'],
+    signed_up: ['Joined downline', 'አባል ሆኗል'],
+  };
+  const statusLabel = (status: string) => {
+    const pair = STATUS_LABELS[status];
+    return pair ? L(pair[0], pair[1]) : status.replace(/_/g, ' ');
+  };
   const [leads, setLeads] = useState<LeadItem[]>(INITIAL_LEADS);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedStage, setSelectedStage] = useState<string>('all');
@@ -98,13 +113,13 @@ export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark }) => {
         <div>
           <div className="flex items-center gap-2 text-xs font-semibold text-indigo-500 mb-1">
             <Users className="w-4 h-4" />
-            <span>Extreme Lead Program™ CRM & Multi-Channel Inbound Funnels</span>
+            <span>{L('Lead CRM & inbound funnels', 'የደንበኞች አስተዳደርና የመግቢያ መንገዶች')}</span>
           </div>
           <h1 className={`text-2xl font-extrabold font-display ${isDark ? 'text-white' : 'text-slate-900'}`}>
-            Automated Affiliate Lead Pipeline
+            {L('Affiliate lead pipeline', 'የአጋር ደንበኞች ሂደት')}
           </h1>
           <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-            Capture high-intent prospects interested in attending lectures, buying creator products, or joining your downline network.
+            {L('Track prospects interested in lectures, creator products, or joining your network.', 'ለትምህርቶች፣ ለምርቶች ወይም አውታረ መረብዎን ለመቀላቀል ፍላጎት ያላቸውን ደንበኞች ይከታተሉ።')}
           </p>
         </div>
 
@@ -114,7 +129,7 @@ export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark }) => {
             className="px-4 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs rounded-xl shadow-lg transition-all flex items-center gap-1.5"
           >
             <Zap className="w-4 h-4 text-amber-300" />
-            Capture Inbound Lead Funnel
+            {L('Add sample lead', 'የሙከራ ደንበኛ ጨምር')}
           </button>
         </div>
       </div>
@@ -122,11 +137,11 @@ export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark }) => {
       {/* Pipeline Stage Summary Cards */}
       <div className="grid grid-cols-2 md:grid-cols-5 gap-3 text-xs">
         {[
-          { id: 'new', label: '1. New Inbound', count: leads.filter(l => l.status === 'new').length, color: 'text-indigo-500' },
-          { id: 'contacted', label: '2. Contacted', count: leads.filter(l => l.status === 'contacted').length, color: 'text-purple-500' },
-          { id: 'webinar_attended', label: '3. Watched Lecture', count: leads.filter(l => l.status === 'webinar_attended').length, color: 'text-purple-500' },
-          { id: 'qualified', label: '4. Qualified', count: leads.filter(l => l.status === 'qualified').length, color: 'text-amber-500' },
-          { id: 'signed_up', label: '5. Joined Downline', count: leads.filter(l => l.status === 'signed_up').length, color: 'text-indigo-500' },
+          { id: 'new', label: `1. ${statusLabel('new')}`, count: leads.filter(l => l.status === 'new').length, color: 'text-indigo-500' },
+          { id: 'contacted', label: `2. ${statusLabel('contacted')}`, count: leads.filter(l => l.status === 'contacted').length, color: 'text-purple-500' },
+          { id: 'webinar_attended', label: `3. ${statusLabel('webinar_attended')}`, count: leads.filter(l => l.status === 'webinar_attended').length, color: 'text-purple-500' },
+          { id: 'qualified', label: `4. ${statusLabel('qualified')}`, count: leads.filter(l => l.status === 'qualified').length, color: 'text-amber-500' },
+          { id: 'signed_up', label: `5. ${statusLabel('signed_up')}`, count: leads.filter(l => l.status === 'signed_up').length, color: 'text-indigo-500' },
         ].map((stage) => (
           <button
             key={stage.id}
@@ -138,7 +153,7 @@ export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark }) => {
             }`}
           >
             <div className={`font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{stage.label}</div>
-            <div className={`text-xl font-black font-mono mt-1 ${stage.color}`}>{stage.count} Leads</div>
+            <div className={`text-xl font-black font-mono mt-1 ${stage.color}`}>{stage.count} {L('leads', 'ደንበኞች')}</div>
           </button>
         ))}
       </div>
@@ -151,7 +166,8 @@ export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark }) => {
           <Search className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
           <input
             type="text"
-            placeholder="Search lead name, interested product, or email..."
+            placeholder={L('Search name, product or email…', 'በስም፣ በምርት ወይም በኢሜይል ይፈልጉ…')}
+            aria-label={L('Search leads', 'ደንበኞችን ፈልግ')}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className={`w-full border rounded-lg pl-9 pr-3 py-1.5 text-xs focus:outline-none focus:border-indigo-500 ${
@@ -161,7 +177,7 @@ export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark }) => {
         </div>
 
         <div className="flex items-center gap-1.5 overflow-x-auto w-full sm:w-auto">
-          <span className={`text-xs font-semibold mr-1 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Stage:</span>
+          <span className={`text-xs font-semibold mr-1 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{L('Stage:', 'ደረጃ:')}</span>
           {['all', 'new', 'contacted', 'webinar_attended', 'qualified'].map((st) => (
             <button
               key={st}
@@ -172,7 +188,7 @@ export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark }) => {
                   : isDark ? 'bg-slate-950 text-slate-400 hover:text-white border border-slate-800' : 'bg-slate-100 text-slate-600 hover:text-slate-900 border border-slate-200'
               }`}
             >
-              {st.replace('_', ' ')}
+              {st === 'all' ? L('all', 'ሁሉም') : statusLabel(st)}
             </button>
           ))}
         </div>
@@ -200,7 +216,7 @@ export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark }) => {
                     <h3 className={`text-sm font-bold font-display ${isDark ? 'text-white' : 'text-slate-900'}`}>
                       {lead.name}
                     </h3>
-                    <div className="text-[11px] text-slate-400">{lead.source} • {lead.lastActive}</div>
+                    <div className="text-[11px] text-slate-400">{lead.source} • {localizeRelativeTime(lead.lastActive, lang)}</div>
                   </div>
                 </div>
 
@@ -215,7 +231,7 @@ export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark }) => {
                     lead.status === 'new' ? 'text-indigo-400' :
                     lead.status === 'contacted' ? 'text-purple-400' : 'text-indigo-400'
                   }`}>
-                    {lead.status.replace('_', ' ')}
+                    {statusLabel(lead.status)}
                   </div>
                 </div>
               </div>
@@ -223,7 +239,7 @@ export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark }) => {
               {/* Body */}
               <div className="mt-3 space-y-2 text-xs">
                 <div>
-                  <span className={`font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Interested Offering: </span>
+                  <span className={`font-semibold ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{L('Interested in', 'የሚፈልገው')}: </span>
                   <strong className={isDark ? 'text-indigo-300' : 'text-indigo-600'}>{lead.interestedItem}</strong>
                 </div>
 
@@ -254,12 +270,12 @@ export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark }) => {
                 {copiedLeadId === lead.id ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-emerald-500" />
-                    <span>Copied!</span>
+                    <span>{L('Copied!', 'ተገልብጧል!')}</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5 text-indigo-400" />
-                    <span>Copy Script</span>
+                    <span>{L('Copy script', 'መልእክቱን ገልብጥ')}</span>
                   </>
                 )}
               </button>
@@ -269,7 +285,7 @@ export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark }) => {
                 className="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-bold transition-all shadow flex items-center gap-1.5"
               >
                 <Send className="w-3.5 h-3.5" />
-                {sequenceSentLeadId === lead.id ? 'Sequence Triggered! 🚀' : 'Send Automated Outreach'}
+                {sequenceSentLeadId === lead.id ? L('Follow-up scheduled (demo)', 'ክትትል ተይዟል (ሙከራ)') : L('Send follow-up (demo)', 'ክትትል ላክ (ሙከራ)')}
               </button>
             </div>
 

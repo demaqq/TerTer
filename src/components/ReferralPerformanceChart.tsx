@@ -309,7 +309,7 @@ export const ReferralPerformanceChart: React.FC<ReferralPerformanceChartProps> =
           <h2 className={`text-lg sm:text-xl font-extrabold font-display tracking-tight flex items-center gap-2 ${
             isDark ? 'text-white' : 'text-slate-900'
           }`}>
-            <span>{lang === 'am' ? 'ባለፉት 30 ቀናት የተመዘገቡ አዳዲስ ደንበኞች (New Leads)' : 'New Leads Generated Over Last 30 Days'}</span>
+            <span>{lang === 'am' ? 'ባለፉት 30 ቀናት የተመዘገቡ አዳዲስ ደንበኞች' : 'New Leads Generated Over Last 30 Days'}</span>
           </h2>
           <p className={`text-xs mt-1 max-w-2xl ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
             {lang === 'am'
@@ -403,7 +403,7 @@ export const ReferralPerformanceChart: React.FC<ReferralPerformanceChartProps> =
           isDark ? 'bg-slate-950/70 border-slate-800/80' : 'bg-slate-50 border-slate-200/80'
         }`}>
           <div className="flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400">
-            <span>{lang === 'am' ? 'ዋናው ምንጭ (Top Source)' : 'Top Channel'}</span>
+            <span>{lang === 'am' ? 'ዋናው ምንጭ' : 'Top Channel'}</span>
             <span className="text-amber-700 dark:text-amber-400 font-mono text-[10px] font-bold">
               {Math.round((stats.totalLink / Math.max(1, stats.totalLeads)) * 100)}% Share
             </span>
@@ -600,7 +600,7 @@ export const ReferralPerformanceChart: React.FC<ReferralPerformanceChartProps> =
               wrapperStyle={{ paddingBottom: 12, fontSize: 11 }}
               formatter={(value) => {
                 const label = value === 'leads' 
-                  ? (lang === 'am' ? 'አዳዲስ ደንበኞች (New Leads)' : 'New Leads Generated')
+                  ? (lang === 'am' ? 'አዳዲስ ደንበኞች' : 'New Leads Generated')
                   : (lang === 'am' ? 'የተቀላቀሉ አባላት (Converted)' : 'Converted Affiliates');
                 return <span className={isDark ? 'text-slate-300 font-semibold' : 'text-slate-700 font-semibold'}>{label}</span>;
               }}
@@ -655,7 +655,7 @@ export const ReferralPerformanceChart: React.FC<ReferralPerformanceChartProps> =
             <div className={`px-2.5 py-1.5 rounded-lg border flex items-center justify-between ${
               isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-200'
             }`}>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400">🔗 Vanity Link:</span>
+              <span className="text-[11px] text-slate-500 dark:text-slate-400">🔗 {lang === 'am' ? 'የግል ሊንክ:' : 'Vanity link:'}</span>
               <span className="font-mono font-bold text-indigo-600 dark:text-indigo-400">
                 {stats.totalLink} <span className="text-[10px] text-slate-500">({Math.round((stats.totalLink / Math.max(1, stats.totalLeads)) * 100)}%)</span>
               </span>

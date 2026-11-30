@@ -107,7 +107,7 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({ isDark
           }`}
         >
           <Landmark className="w-4 h-4" />
-          <span>{lang === 'am' ? 'የኢትዮጵያ ህጋዊ ማዕቀፍና ታክስ (Ethiopian Setup)' : 'Ethiopian Proclamations & Tax (MoR)'}</span>
+          <span>{lang === 'am' ? 'የኢትዮጵያ ህጋዊ ማዕቀፍና ታክስ' : 'Ethiopian Proclamations & Tax (MoR)'}</span>
         </button>
         <button
           onClick={() => setActiveTab('global')}
@@ -259,7 +259,7 @@ export const ComplianceAuditView: React.FC<ComplianceAuditViewProps> = ({ isDark
               <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
                 <span className="text-[10px] font-bold text-slate-400 block">{lang === 'am' ? 'ጠቅላላ ሽያጭ' : 'Gross Retail Sale'}</span>
                 <span className="text-base font-black text-indigo-400 font-mono mt-0.5 block">{(sampleTax?.grossETB ?? 0).toLocaleString()} ETB</span>
-                <span className="text-[10px] text-slate-500">100% Retail Item Price</span>
+                <span className="text-[10px] text-slate-500">{lang === 'am' ? '100% የችርቻሮ ዋጋ' : '100% retail item price'}</span>
               </div>
 
               <div className={`p-3 rounded-xl border ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>

@@ -30,14 +30,14 @@ interface NetworkTreeViewerProps {
   lang?: Language;
 }
 
-const TIER_COMMISSION_RATES: Record<number, { percent: number; label: string }> = {
-  1: { percent: 10.0, label: 'Direct Sponsor (10.0%)' },
-  2: { percent: 7.5, label: 'Tier 2 Override (7.5%)' },
-  3: { percent: 3.75, label: 'Tier 3 Override (3.75%)' },
-  4: { percent: 1.875, label: 'Tier 4 Override (1.875%)' },
-  5: { percent: 0.938, label: 'Tier 5 Override (0.938%)' },
-  6: { percent: 0.469, label: 'Tier 6 Override (0.469%)' },
-  7: { percent: 0.234, label: 'Tier 7 Override (0.234%)' },
+const TIER_COMMISSION_RATES: Record<number, { percent: number; label: string; labelAm: string }> = {
+  1: { percent: 10.0, label: 'Direct Sponsor (10.0%)', labelAm: 'ቀጥተኛ አስተዋዋቂ (10.0%)' },
+  2: { percent: 7.5, label: 'Tier 2 Override (7.5%)', labelAm: 'ደረጃ 2 ኮሚሽን (7.5%)' },
+  3: { percent: 3.75, label: 'Tier 3 Override (3.75%)', labelAm: 'ደረጃ 3 ኮሚሽን (3.75%)' },
+  4: { percent: 1.875, label: 'Tier 4 Override (1.875%)', labelAm: 'ደረጃ 4 ኮሚሽን (1.875%)' },
+  5: { percent: 0.938, label: 'Tier 5 Override (0.938%)', labelAm: 'ደረጃ 5 ኮሚሽን (0.938%)' },
+  6: { percent: 0.469, label: 'Tier 6 Override (0.469%)', labelAm: 'ደረጃ 6 ኮሚሽን (0.469%)' },
+  7: { percent: 0.234, label: 'Tier 7 Override (0.234%)', labelAm: 'ደረጃ 7 ኮሚሽን (0.234%)' },
 };
 
 export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
@@ -46,6 +46,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
   isDark = true,
   lang = 'en',
 }) => {
+  const L = (en: string, am: string) => (lang === 'am' ? am : en);
   // Dynamic Downlines State
   const [teamMembers, setTeamMembers] = useState<DownlineMember[]>(initialDownlines);
   const [viewMode, setViewMode] = useState<'visual' | 'table'>('visual');
@@ -177,15 +178,15 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
           <div>
             <div className={`flex items-center gap-2 text-xs font-semibold mb-1 ${isDark ? 'text-indigo-400' : 'text-indigo-600'}`}>
               <Network className="w-4 h-4" />
-              <span className="uppercase tracking-wider">Dynamic 7-Level Unilevel Tree • Real-Time Drilldown</span>
+              <span className="uppercase tracking-wider">{L('7-level network tree', 'የ7-ደረጃ የአውታረ መረብ ዛፍ')}</span>
             </div>
             <h1 className={`text-2xl font-extrabold font-display ${isDark ? 'text-white' : 'text-slate-900'}`}>
-              {isRootPerspective ? (lang === 'am' ? 'የ7-ደረጃ ወራጅ አውታረ መረብና የአባላት አስተዳደር' : 'Enterprise 7-Level Team Network') : `Drilldown: ${activePerspective.name}'s Sub-Branch`}
+              {isRootPerspective ? (lang === 'am' ? 'የ7-ደረጃ ወራጅ አውታረ መረብና የአባላት አስተዳደር' : 'Enterprise 7-Level Team Network') : L(`Drilldown: ${activePerspective.name}'s sub-branch`, `የ${activePerspective.name} ንዑስ ቅርንጫፍ`)}
             </h1>
             <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
               {isRootPerspective 
-                ? `Dynamic tree with ${teamMembers.length} active promoters across 7 unilevel tiers. Click any promoter to inspect or drill down.`
-                : `Viewing branch hierarchy under ${activePerspective.name} (${activePerspective.rank} Director).`}
+                ? L(`${teamMembers.length} active promoters across 7 tiers. Select anyone to see their branch.`, `በ7 ደረጃዎች ውስጥ ${teamMembers.length} ንቁ አስተዋዋቂዎች። ቅርንጫፋቸውን ለማየት ማንኛውንም ይምረጡ።`)
+                : L(`Viewing the branch under ${activePerspective.name} (${activePerspective.rank} Director).`, `በ${activePerspective.name} (${activePerspective.rank}) ስር ያለውን ቅርንጫፍ እያዩ ነው።`)}
             </p>
           </div>
 
@@ -212,7 +213,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
                 }`}
               >
                 <Layers className="w-3.5 h-3.5" />
-                <span>{lang === 'am' ? 'የዛፍ እይታ (Visual Tree)' : 'Visual Tree'}</span>
+                <span>{lang === 'am' ? 'የዛፍ እይታ' : 'Visual Tree'}</span>
               </button>
               <button
                 onClick={() => setViewMode('table')}
@@ -223,7 +224,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
                 }`}
               >
                 <Users className="w-3.5 h-3.5" />
-                <span>{lang === 'am' ? 'የአባላት ዝርዝር (Matrix)' : 'Roster Matrix'}</span>
+                <span>{lang === 'am' ? 'የአባላት ዝርዝር' : 'Roster Matrix'}</span>
               </button>
             </div>
           </div>
@@ -233,7 +234,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
         <div className={`flex items-center gap-2 pt-3 border-t text-xs overflow-x-auto ${
           isDark ? 'border-slate-800/60' : 'border-slate-200'
         }`}>
-          <span className="text-slate-500 font-semibold shrink-0">Tree Perspective:</span>
+          <span className="text-slate-500 font-semibold shrink-0">{L('Viewing as:', 'የሚታየው ከ:')}</span>
           {drilldownStack.map((crumb, idx) => {
             const isLast = idx === drilldownStack.length - 1;
             return (
@@ -249,7 +250,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
                 >
                   <img src={crumb.avatar} alt={crumb.name} className="w-4 h-4 rounded-full object-cover" />
                   <span>{crumb.name}</span>
-                  {idx === 0 && <span className="text-[10px] text-indigo-400">(Root)</span>}
+                  {idx === 0 && <span className="text-[10px] text-indigo-400">({L('you', 'እርስዎ')})</span>}
                 </button>
               </React.Fragment>
             );
@@ -274,17 +275,17 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
           isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
         }`}>
           <div className="flex items-center justify-between">
-            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Active Tree Size</span>
+            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{L('Active tree size', 'ንቁ የዛፍ መጠን')}</span>
             <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 flex items-center justify-center font-bold">
               <Users className="w-4 h-4" />
             </div>
           </div>
           <div className={`text-2xl font-black font-mono mt-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
-            {teamMembers.length} <span className="text-xs text-slate-500 font-sans font-normal">Promoters</span>
+            {teamMembers.length} <span className="text-xs text-slate-500 font-sans font-normal">{L('promoters', 'አስተዋዋቂዎች')}</span>
           </div>
           <div className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium mt-1 flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3" />
-            <span>{tiersGrouped[1]?.length || 0} Frontline Directs</span>
+            <span>{tiersGrouped[1]?.length || 0} {L('frontline directs', 'ቀጥተኛ አባላት')}</span>
           </div>
         </div>
 
@@ -293,7 +294,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
           isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
         }`}>
           <div className="flex items-center justify-between">
-            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Total Branch Volume (GV)</span>
+            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{L('Total branch volume (GV)', 'ጠቅላላ የቅርንጫፍ መጠን (GV)')}</span>
             <div className="w-8 h-8 rounded-lg bg-purple-500/10 border border-purple-500/20 text-purple-500 flex items-center justify-center font-bold">
               <TrendingUp className="w-4 h-4" />
             </div>
@@ -311,7 +312,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
           isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
         }`}>
           <div className="flex items-center justify-between">
-            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Total Overrides Credited</span>
+            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{L('Total overrides credited', 'የተቆጠረ ጠቅላላ ኮሚሽን')}</span>
             <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-indigo-500 flex items-center justify-center font-bold">
               <Coins className="w-4 h-4" />
             </div>
@@ -329,7 +330,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
           isDark ? 'bg-slate-900/80 border-slate-800' : 'bg-white border-slate-200 shadow-sm'
         }`}>
           <div className="flex items-center justify-between">
-            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>Compensation Rates</span>
+            <span className={`text-[10px] font-bold uppercase tracking-wider ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>{L('Compensation rates', 'የኮሚሽን ምጣኔዎች')}</span>
             <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 text-amber-500 flex items-center justify-center font-bold">
               <Award className="w-4 h-4" />
             </div>
@@ -338,7 +339,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
             10% → 0.23%
           </div>
           <div className={`text-[11px] mt-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-            24.77% Total 7-Tier Override Pool
+            {L('24.77% total 7-tier override pool', 'ለ7 ደረጃዎች ጠቅላላ 24.77% የኮሚሽን ገንዳ')}
           </div>
         </div>
 
@@ -373,7 +374,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
                   isDark ? 'bg-slate-950 border-slate-800 text-slate-300 hover:text-white' : 'bg-slate-100 border-slate-200 text-slate-700'
                 }`}
               >
-                Expand All
+                {L('Expand all', 'ሁሉንም ዘርጋ')}
               </button>
               <button
                 onClick={handleCollapseAll}
@@ -381,12 +382,12 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
                   isDark ? 'bg-slate-950 border-slate-800 text-slate-300 hover:text-white' : 'bg-slate-100 border-slate-200 text-slate-700'
                 }`}
               >
-                Collapse All
+                {L('Collapse all', 'ሁሉንም ሰብስብ')}
               </button>
             </div>
           )}
 
-          <span className={`text-xs font-bold mr-1 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Tier:</span>
+          <span className={`text-xs font-bold mr-1 shrink-0 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{L('Tier:', 'ደረጃ:')}</span>
           {(['all', 1, 2, 3, 4, 5, 6, 7] as const).map((t) => (
             <button
               key={t}
@@ -397,7 +398,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
                   : isDark ? 'bg-slate-950 text-slate-400 hover:text-white border-slate-800' : 'bg-slate-100 text-slate-600 hover:text-slate-900 border-slate-200'
               }`}
             >
-              {t === 'all' ? 'All' : `T${t}`}
+              {t === 'all' ? L('All', 'ሁሉም') : `T${t}`}
             </button>
           ))}
         </div>
@@ -449,7 +450,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
                 </div>
                 <div className="text-[11px] text-white/90 mt-1 flex items-center gap-1.5">
                   <ShieldCheck className="w-3.5 h-3.5 text-indigo-300" />
-                  <span>Direct Referrals: <strong className="text-indigo-300 font-bold">{isRootPerspective ? (tiersGrouped[1]?.length || 0) : filteredDownlines.length} Active</strong></span>
+                  <span>{L('Direct referrals', 'ቀጥተኛ ግብዣዎች')}: <strong className="text-indigo-300 font-bold">{isRootPerspective ? (tiersGrouped[1]?.length || 0) : filteredDownlines.length} {L('active', 'ንቁ')}</strong></span>
                 </div>
               </div>
             </div>
@@ -491,15 +492,15 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
                       lvl === 4 ? 'bg-amber-500' : 'bg-slate-500'
                     }`} />
                     <span className={`text-xs font-bold font-display ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                      Tier {lvl}: {rateInfo.label}
+                      {L('Tier', 'ደረጃ')} {lvl}: {lang === 'am' ? rateInfo.labelAm : rateInfo.label}
                     </span>
                     <span className="text-[10px] font-mono text-slate-400">
-                      ({members.length} {members.length === 1 ? 'Member' : 'Members'})
+                      ({members.length} {lang === 'am' ? 'አባላት' : members.length === 1 ? 'Member' : 'Members'})
                     </span>
                   </div>
 
                   <div className="flex items-center gap-2 text-xs font-bold text-indigo-400">
-                    <span>{isCollapsed ? 'Expand Tier' : 'Collapse Tier'}</span>
+                    <span>{isCollapsed ? L('Expand tier', 'ደረጃውን ዘርጋ') : L('Collapse tier', 'ደረጃውን ሰብስብ')}</span>
                     {isCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
                   </div>
                 </div>
@@ -525,7 +526,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
                           <div>
                             <div className="flex items-center justify-between">
                               <span className="text-[9px] sm:text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-                                Tier {member.tier} ({rateInfo.percent}%)
+                                {L('Tier', 'ደረጃ')} {member.tier} ({rateInfo.percent}%)
                               </span>
                               <span className={`w-2 h-2 rounded-full ${
                                 member.status === 'top_performer' ? 'bg-amber-400 animate-pulse' : 'bg-indigo-400'
@@ -634,7 +635,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
                       </td>
                       <td className="px-4 py-3 font-mono font-bold">
                         <span className="px-2 py-0.5 rounded-full text-[10px] bg-indigo-500/10 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20">
-                          Tier {m.tier} ({rate}%)
+                          {L('Tier', 'ደረጃ')} {m.tier} ({rate}%)
                         </span>
                       </td>
                       <td className="px-4 py-3 font-semibold text-amber-600 dark:text-amber-500">
@@ -720,7 +721,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
                     }`}
                   >
                     {[1, 2, 3, 4, 5, 6, 7].map(lvl => (
-                      <option key={lvl} value={lvl}>Tier {lvl} ({TIER_COMMISSION_RATES[lvl].percent}%)</option>
+                      <option key={lvl} value={lvl}>{L('Tier', 'ደረጃ')} {lvl} ({TIER_COMMISSION_RATES[lvl].percent}%)</option>
                     ))}
                   </select>
                 </div>

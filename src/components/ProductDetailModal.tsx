@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { ProductItem, UserMode } from '../types';
 import { Language, translations } from '../utils/translations';
+import { localizeDeliveryOption, localizeSellerName } from '../utils/displayText';
 import { copyText } from '../utils/clipboard';
 import { apiFetch } from '../utils/apiClient';
 
@@ -268,7 +269,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               <div className={`flex items-center gap-1.5 text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                 <Truck className="w-3.5 h-3.5 text-indigo-600 dark:text-indigo-500 shrink-0" />
                 <span>{product.deliveryOption
-                  ? `${lang === 'am' ? 'ምሳሌ፡ ' : 'Sample option: '}${product.deliveryOption}`
+                  ? `${lang === 'am' ? 'ምሳሌ፡ ' : 'Sample option: '}${localizeDeliveryOption(product.deliveryOption, lang)}`
                   : t.demoOnly}</span>
               </div>
             </div>
@@ -291,7 +292,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                       {lang === 'am' ? 'የሙከራ ሻጭ' : 'Demo seller'}
                     </span>
                     <span className="font-extrabold text-xs text-indigo-700 dark:text-indigo-400">
-                      {product.sellerName}
+                      {localizeSellerName(product.sellerName, lang)}
                     </span>
                   </div>
                 </div>

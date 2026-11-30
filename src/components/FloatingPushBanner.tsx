@@ -109,11 +109,11 @@ export const FloatingPushBanner: React.FC<FloatingPushBannerProps> = ({
             </div>
 
             <h4 className="text-xs font-black truncate leading-tight">
-              {notification.title}
+              {lang === 'am' && notification.titleAm ? notification.titleAm : notification.title}
             </h4>
 
             <p className="text-[11px] text-slate-500 dark:text-slate-300 line-clamp-2 mt-1 leading-relaxed">
-              {notification.message}
+              {lang === 'am' && notification.messageAm ? notification.messageAm : notification.message}
             </p>
 
             <div className="mt-2 flex items-center justify-between text-[10px]">

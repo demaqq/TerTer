@@ -112,7 +112,7 @@ export const TaxImpactCalculator: React.FC<TaxImpactCalculatorProps> = ({
           {/* Main Earnings Input */}
           <div>
             <label className={`block text-xs font-bold mb-1.5 ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
-              {lang === 'am' ? 'የሚጠበቅ ጠቅላላ ገቢ (Gross Earnings)' : 'Projected Gross Earnings / Commission:'}
+              {lang === 'am' ? 'የሚጠበቅ ጠቅላላ ገቢ' : 'Projected Gross Earnings / Commission:'}
             </label>
             <div className="relative">
               <span className={`absolute left-3.5 top-3 text-sm font-bold font-mono ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
@@ -249,7 +249,7 @@ export const TaxImpactCalculator: React.FC<TaxImpactCalculatorProps> = ({
             <div className="mt-4 space-y-1.5">
               <div className="flex justify-between text-[11px] font-bold">
                 <span className="text-indigo-600 dark:text-indigo-400">Remaining: {scenario.netLiquidPayoutETB.toLocaleString(undefined, { maximumFractionDigits: 0 })} ETB</span>
-                <span className="text-amber-600 dark:text-amber-500">Example deduction: {scenario.whtTaxETB.toLocaleString(undefined, { maximumFractionDigits: 0 })} ETB</span>
+                <span className="text-amber-600 dark:text-amber-500">{lang === 'am' ? 'ምሳሌያዊ ቅነሳ' : 'Example deduction'}: {scenario.whtTaxETB.toLocaleString(undefined, { maximumFractionDigits: 0 })} ETB</span>
               </div>
               <div className={`w-full h-4 rounded-full overflow-hidden border p-0.5 flex gap-1 ${
                 isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-200 border-slate-300'
