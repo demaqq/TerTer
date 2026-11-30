@@ -3,15 +3,27 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 import {defineConfig} from 'vite';
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  // `vite build --mode artifact` makes a self-contained preview: relative asset
+  // paths, no server (the /api handlers run in the browser) and no Firebase.
+  const isArtifact = mode === 'artifact';
   return {
+    base: isArtifact ? './' : '/',
     plugins: [react(), tailwindcss()],
+    define: isArtifact
+      ? {
+          'import.meta.env.VITE_STATIC_DEMO': JSON.stringify('true'),
+          'process.env.AUDIT_SIGNING_SALT': 'undefined',
+        }
+      : undefined,
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
+        ...(isArtifact ? { 'node:crypto': path.resolve(import.meta.dirname, 'src/demo/cryptoShim.ts') } : {}),
       },
     },
     build: {
+      outDir: isArtifact ? 'dist-artifact' : 'dist',
       // Firestore is lazy-loaded after first paint, so its ~500 kB chunk does not block startup.
       chunkSizeWarningLimit: 600,
       rollupOptions: {
