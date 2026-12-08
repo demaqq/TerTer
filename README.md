@@ -80,12 +80,14 @@ Starts the Express API server with Vite middleware mounted on port `3000`:
 npm run dev
 ```
 
-### 4. Type-Check, Build & Run in Production
+### 4. Type-Check, Test, Build & Run in Production
 ```bash
-npm run lint
+npm run typecheck
+npm test
 npm run build
 npm start
 ```
+`npm test` runs the checks in `tests/` (pricing, vouchers, delivery, commission math, checkout, refunds, payouts, and that `server/catalogPrices.ts` matches the catalog). CI runs the same steps on every pull request.
 `npm start` executes `NODE_ENV=production node server.ts` (Node 22.18+ runs TypeScript directly), serving the built `dist/` bundle alongside all `/api/*` endpoints.
 
 ---
