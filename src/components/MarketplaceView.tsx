@@ -281,9 +281,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       quantity,
       timestamp: Date.now(),
     });
-    // Automatically slide out the Minified Sliding Checkout Popup!
+    // Show the quick-checkout panel. On phones it starts as the compact pill so it
+    // doesn't cover the catalog; one tap expands it.
+    const isSmallScreen = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches;
     setIsMiniCheckoutOpen(true);
-    setIsMiniCheckoutMinimized(false);
+    setIsMiniCheckoutMinimized(Boolean(isSmallScreen));
   };
 
   const [receiptDownloaded, setReceiptDownloaded] = useState(false);
@@ -2160,7 +2162,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
       {/* Minified Sliding Checkout Popup (Appears on Add to Cart, non-modal & non-blocking) */}
       {isMiniCheckoutOpen && cart.length > 0 && !isCartOpen && (
-        <div className="fixed bottom-16 right-3 sm:bottom-5 sm:right-5 z-50 w-[calc(100%-1.5rem)] max-w-[330px] sm:w-[350px] pointer-events-auto transition-all duration-300">
+        <div className="fixed bottom-16 right-3 sm:bottom-5 sm:right-5 z-50 w-[calc(100%-1.5rem)] max-w-[330px] sm:w-[350px] max-h-[calc(100dvh-5.5rem)] sm:max-h-[calc(100dvh-2.5rem)] flex flex-col pointer-events-auto transition-all duration-300">
           {isMiniCheckoutMinimized ? (
             /* Minimized Floating Pill Mode */
             <div 
@@ -2223,14 +2225,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           ) : (
             /* Full Minified Sliding Checkout Popup Card */
             <div 
-              className={`rounded-xl border shadow-2xl overflow-hidden flex flex-col transition-all duration-300 animate-in slide-in-from-bottom-5 sm:slide-in-from-right-5 duration-300 ${
+              className={`rounded-xl border shadow-2xl overflow-y-auto overscroll-contain min-h-0 flex flex-col transition-all duration-300 animate-in slide-in-from-bottom-5 sm:slide-in-from-right-5 duration-300 ${
                 isDark 
                   ? 'bg-slate-900/95 border-slate-700/80 text-white shadow-indigo-950/40 backdrop-blur-xl' 
                   : 'bg-white border-slate-300 text-slate-900 shadow-slate-900/20'
               }`}
             >
-              {/* Card Header */}
-              <div className={`p-2.5 sm:p-3 border-b flex items-center justify-between shrink-0 ${
+              {/* Card Header (sticky so close/minimize stay reachable while the body scrolls) */}
+              <div className={`sticky top-0 z-10 p-2.5 sm:p-3 border-b flex items-center justify-between shrink-0 ${
                 isDark ? 'border-slate-800 bg-slate-950/50' : 'border-slate-200 bg-slate-50'
               }`}>
                 <div className="flex items-center gap-2">
@@ -2260,7 +2262,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     onClick={() => setIsMiniCheckoutMinimized(true)}
                     className="w-7 h-7 rounded-lg text-slate-600 hover:text-slate-950 hover:bg-slate-200 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
                     title={lang === 'am' ? 'አሳንስ' : 'Minimize'}
-                    aria-label="Minimize"
+                    aria-label={lang === 'am' ? 'አሳንስ' : 'Minimize'}
                   >
                     <ChevronDown className="w-4 h-4" />
                   </button>
@@ -2274,7 +2276,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     }}
                     className="w-7 h-7 rounded-lg text-slate-600 hover:text-slate-950 hover:bg-slate-200 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
                     title={lang === 'am' ? 'ሙሉ ዝርዝር' : 'Expand full drawer'}
-                    aria-label="Expand full drawer"
+                    aria-label={lang === 'am' ? 'ሙሉ ጋሪውን ክፈት' : 'Open full cart'}
                   >
                     <Maximize2 className="w-3.5 h-3.5" />
                   </button>
@@ -2285,7 +2287,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     onClick={() => setIsMiniCheckoutOpen(false)}
                     className="w-7 h-7 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
                     title={lang === 'am' ? 'ዝጋ' : 'Close'}
-                    aria-label="Close"
+                    aria-label={lang === 'am' ? 'ዝጋ' : 'Close'}
                   >
                     <X className="w-4 h-4" />
                   </button>
