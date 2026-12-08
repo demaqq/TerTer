@@ -1,4 +1,5 @@
 import { IS_STATIC_DEMO } from './staticDemo';
+import { NETWORK_ERROR_EN, localizeServerError } from './serverErrors';
 
 type AuthTokenProvider = () => Promise<string | null>;
 
@@ -33,15 +34,22 @@ export async function apiFetch<T = unknown>(
     const local = await handleLocalApi(url, options);
     const localData = local.body as any;
     if (local.status >= 400) {
-      throw new Error((localData && typeof localData.error === 'string' && localData.error) || `Request failed (${local.status})`);
+      throw new Error(localizeServerError((localData && typeof localData.error === 'string' && localData.error) || `Request failed (${local.status})`));
     }
     return localData as T;
   }
 
-  const response = await fetch(url, {
-    ...options,
-    headers,
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...options,
+      headers,
+    });
+  } catch (err) {
+    // Aborted requests keep their own error so callers can ignore them.
+    if (err instanceof DOMException && err.name === 'AbortError') throw err;
+    throw new Error(localizeServerError(NETWORK_ERROR_EN));
+  }
 
   const text = await response.text();
   let data: any = null;
@@ -57,7 +65,7 @@ export async function apiFetch<T = unknown>(
     const message =
       (data && typeof data.error === 'string' && data.error) ||
       `Request failed (${response.status})`;
-    throw new Error(message);
+    throw new Error(localizeServerError(message));
   }
 
   return data as T;
