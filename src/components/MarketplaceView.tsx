@@ -1728,6 +1728,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       {/* Slide-out Instant Checkout Mini-Cart Drawer */}
       {isCartOpen && (
         <div 
+          role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'የግዢ ጋሪ' : 'Shopping cart'}
           className={`fixed inset-0 z-50 flex justify-end animate-in fade-in duration-200 ${
             isDark ? 'bg-slate-950/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
           }`}
@@ -2620,7 +2621,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
       {/* P2P New Listing Modal (Physical, Lecture, Video, Music, Ticket) */}
       {isNewListingOpen && (
-        <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
+        <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'እቃ ይሽጡ' : 'Sell an item'} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
           isDark ? 'bg-slate-950/75 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
         }`}>
           <div className={`w-full max-w-[96vw] sm:max-w-md max-h-[86vh] sm:max-h-[82vh] rounded-t-2xl sm:rounded-2xl border shadow-2xl flex flex-col overflow-hidden transition-colors mx-auto ${
@@ -2834,7 +2835,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
       {/* Simulated order summary */}
       {orderReceipt && (
-        <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
+        <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'የትዕዛዝ ማጠቃለያ' : 'Order summary'} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
           isDark ? 'bg-slate-950/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
         }`}>
           <div className={`w-full max-w-[96vw] sm:max-w-md max-h-[86vh] sm:max-h-[82vh] rounded-t-2xl sm:rounded-2xl border shadow-2xl flex flex-col overflow-hidden transition-colors mx-auto ${
@@ -3128,7 +3129,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
       {/* Safe Marketplace & Prohibited Items Policy Modal */}
       {isSafetyPolicyModalOpen && (
-        <div className={`fixed inset-0 z-50 flex items-center justify-center p-3 transition-all ${
+        <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'የደህንነት ፖሊሲ' : 'Safe goods policy'} className={`fixed inset-0 z-50 flex items-center justify-center p-3 transition-all ${
           isDark ? 'bg-slate-950/85 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
         }`}>
           <div className={`w-full max-w-[94vw] sm:max-w-lg max-h-[84vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden transition-all ${

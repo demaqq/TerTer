@@ -257,7 +257,7 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
   };
 
   return (
-    <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
+    <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'አዲስ ምርት ፍጠር' : 'Create a new offering'} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
       isDark ? 'bg-slate-950/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
     }`}>
       <div className={`w-full max-w-[96vw] sm:max-w-lg md:max-w-xl max-h-[86vh] sm:max-h-[84vh] rounded-t-2xl sm:rounded-2xl border flex flex-col overflow-hidden transition-all mx-auto ${

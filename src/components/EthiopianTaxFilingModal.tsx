@@ -22,7 +22,7 @@ export const EthiopianTaxFilingModal: React.FC<EthiopianTaxFilingModalProps> = (
   const isAmharic = lang === 'am';
 
   return (
-    <div className={`fixed inset-0 z-50 flex items-center justify-center p-3 transition-all animate-fadeIn ${
+    <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'የግብር መረጃ ማስታወቂያ' : 'Tax information notice'} className={`fixed inset-0 z-50 flex items-center justify-center p-3 transition-all animate-fadeIn ${
       isDark ? 'bg-slate-950/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
     }`}>
       <div

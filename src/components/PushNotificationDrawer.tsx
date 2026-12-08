@@ -71,7 +71,7 @@ export const PushNotificationDrawer: React.FC<PushNotificationDrawerProps> = ({
   });
 
   return (
-    <div className={`fixed inset-0 z-50 flex justify-end overflow-hidden animate-fadeIn transition-all ${
+    <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'ማሳወቂያዎች' : 'Notifications'} className={`fixed inset-0 z-50 flex justify-end overflow-hidden animate-fadeIn transition-all ${
       isDark ? 'bg-slate-950/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
     }`}>
       

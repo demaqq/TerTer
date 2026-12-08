@@ -312,6 +312,7 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
 
   return (
     <div
+      role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'የመለያ ቅንብሮች' : 'Account settings'}
       className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
         isDark ? 'bg-slate-950/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
       }`}
