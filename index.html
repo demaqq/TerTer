@@ -23,6 +23,9 @@
           if (localStorage.getItem('nexus_theme') === 'dark') {
             document.documentElement.classList.add('dark');
           }
+          if (localStorage.getItem('nexus_language') === 'am') {
+            document.documentElement.lang = 'am';
+          }
         } catch (e) {}
       })();
     </script>

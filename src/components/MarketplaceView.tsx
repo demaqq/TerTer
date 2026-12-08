@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ShoppingBag,
   Search,
@@ -531,6 +531,22 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     return (b.salesCount || 0) - (a.salesCount || 0);
   });
 
+  // "/" jumps to the product search, unless the user is already typing somewhere.
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (!searchInputRef.current) return;
+      e.preventDefault();
+      searchInputRef.current.focus();
+      searchInputRef.current.select();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   // Escape closes whichever overlay is on top.
   useEscapeKey(isSafetyPolicyModalOpen, () => setIsSafetyPolicyModalOpen(false));
   useEscapeKey(isNewListingOpen && !isSafetyPolicyModalOpen, () => setIsNewListingOpen(false));
@@ -963,13 +979,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
               <button
                 onClick={() => {
-                  if (cart.length > 0) {
-                    setIsMiniCheckoutOpen(prev => !prev);
-                    setIsMiniCheckoutMinimized(false);
-                  } else {
-                    setIsCartOpen(true);
-                  }
+                  // "Cart" always opens the full cart; the mini panel is only a shortcut after adding.
+                  setIsMiniCheckoutOpen(false);
+                  setIsCartOpen(true);
                 }}
+                aria-haspopup="dialog"
                 className={`relative px-4 py-2 rounded-lg border text-sm font-medium shadow-sm backdrop-blur-sm transition-colors flex items-center gap-2 min-h-[40px] cursor-pointer ${
                   isDark 
                     ? 'bg-slate-950/90 hover:bg-slate-900 text-white border-slate-700' 
@@ -1020,8 +1034,16 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         <div className="relative w-full">
           <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${isDark ? 'text-slate-400' : 'text-slate-600'}`} />
           <input
+            ref={searchInputRef}
             type="search"
             aria-label={lang === 'am' ? 'ምርቶችን ይፈልጉ' : 'Search products'}
+            aria-keyshortcuts="/"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && searchTerm) {
+                e.preventDefault();
+                setSearchTerm('');
+              }
+            }}
             placeholder={lang === 'am' ? 'በስም፣ በምድብ፣ በሻጭ ወይም በከተማ ይፈልጉ...' : 'Search products, categories, sellers or cities...'}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}

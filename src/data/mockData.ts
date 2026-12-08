@@ -992,19 +992,20 @@ export const INITIAL_CUSTOMER_ORDERS: CustomerOrder[] = [
     status: 'out_for_delivery',
     items: [
       {
-        productId: 'prod_1',
-        name: 'Ter-Ter Solar MagFlow Charger (25,000mAh)',
+        productId: 'prod_solar_x1',
+        name: 'AeroVolt 100W Eco Solar Power Station with Fast USB-C PD',
         productType: 'physical',
         quantity: 1,
-        priceETB: 11050,
+        priceETB: 34500,
         imageUrl: ecoSolarImg
       }
     ],
-    subtotalETB: 11050,
-    deliveryFeeETB: 150,
+    // Totals follow the checkout rules: free delivery over 2,000 Br, ADDIS50 voucher, 8% loyalty on net merchandise.
+    subtotalETB: 34500,
+    deliveryFeeETB: 0,
     discountETB: 50,
-    totalETB: 11150,
-    loyaltyPointsEarned: 110,
+    totalETB: 34450,
+    loyaltyPointsEarned: 2756,
     estimatedDelivery: 'Arriving in 35 mins (Addis Express Moto)',
     courierName: 'Kidus Hailu (Moto Rider #14)',
     courierPhone: '+251 94 482 9102',
@@ -1024,19 +1025,19 @@ export const INITIAL_CUSTOMER_ORDERS: CustomerOrder[] = [
     status: 'delivered',
     items: [
       {
-        productId: 'prod_4',
-        name: 'Full-Stack Web3 & AI Engineering Bootcamp (VIP)',
-        productType: 'lecture',
+        productId: 'prod_video_01',
+        name: 'Affiliate Velocity: 1M+ Br/Mo Network Scaling Masterclass',
+        productType: 'digital',
         quantity: 1,
-        priceETB: 25870,
+        priceETB: 12500,
         imageUrl: creatorClassImg
       }
     ],
-    subtotalETB: 25870,
+    subtotalETB: 12500,
     deliveryFeeETB: 0,
     discountETB: 100,
-    totalETB: 25770,
-    loyaltyPointsEarned: 250,
+    totalETB: 12400,
+    loyaltyPointsEarned: 992,
     estimatedDelivery: 'Access Granted instantly via SMS & Telegram',
     courierName: 'Ter-Ter Automated Digital Vault',
     courierPhone: 'Direct Link Sent'
@@ -1054,19 +1055,19 @@ export const INITIAL_CUSTOMER_ORDERS: CustomerOrder[] = [
     status: 'delivered',
     items: [
       {
-        productId: 'prod_3',
-        name: 'ZenBio Raw Organic Mushroom Superfood (500g)',
-        productType: 'physical',
+        productId: 'prod_superfood_m3',
+        name: 'ZenBio Organic Matcha & Mushroom Elixir',
+        productType: 'wellness',
         quantity: 2,
-        priceETB: 8450,
+        priceETB: 6900,
         imageUrl: superfoodImg
       }
     ],
-    subtotalETB: 16900,
-    deliveryFeeETB: 350,
+    subtotalETB: 13800,
+    deliveryFeeETB: 0,
     discountETB: 0,
-    totalETB: 17250,
-    loyaltyPointsEarned: 160,
+    totalETB: 13800,
+    loyaltyPointsEarned: 1104,
     estimatedDelivery: 'Delivered via Selam Bus Cargo',
     courierName: 'Selam Cargo Hawassa Depot'
   }
@@ -1075,8 +1076,8 @@ export const INITIAL_CUSTOMER_ORDERS: CustomerOrder[] = [
 export const INITIAL_CUSTOMER_REVIEWS: CustomerReview[] = [
   {
     id: 'rev_1',
-    productId: 'prod_1',
-    productName: 'Ter-Ter Solar MagFlow Charger',
+    productId: 'prod_solar_x1',
+    productName: 'AeroVolt 100W Eco Solar Power Station',
     customerName: 'Solomon G.',
     location: 'Bole, Addis Ababa',
     rating: 5,
@@ -1087,8 +1088,8 @@ export const INITIAL_CUSTOMER_REVIEWS: CustomerReview[] = [
   },
   {
     id: 'rev_2',
-    productId: 'prod_1',
-    productName: 'Ter-Ter Solar MagFlow Charger',
+    productId: 'prod_solar_x1',
+    productName: 'AeroVolt 100W Eco Solar Power Station',
     customerName: 'Selamawit T.',
     location: 'Kazanchis, Addis Ababa',
     rating: 5,
@@ -1099,8 +1100,8 @@ export const INITIAL_CUSTOMER_REVIEWS: CustomerReview[] = [
   },
   {
     id: 'rev_3',
-    productId: 'prod_4',
-    productName: 'Full-Stack Web3 & AI Engineering Bootcamp',
+    productId: 'prod_video_01',
+    productName: 'Affiliate Velocity Masterclass',
     customerName: 'Henok M.',
     location: 'Hawassa',
     rating: 5,
@@ -1111,8 +1112,8 @@ export const INITIAL_CUSTOMER_REVIEWS: CustomerReview[] = [
   },
   {
     id: 'rev_4',
-    productId: 'prod_2',
-    productName: 'AeroPure HEPA Smart Air Purifier',
+    productId: 'prod_purifier_m1',
+    productName: 'AeroPure Silent HEPA Desk Air Purifier',
     customerName: 'Makeda B.',
     location: 'Sarbet, Addis Ababa',
     rating: 4,

@@ -347,7 +347,7 @@ export default function App() {
     }));
   });
   const [customerReviews, setCustomerReviews] = useState<CustomerReview[]>(() => readStoredArray('nexus_customer_reviews', INITIAL_CUSTOMER_REVIEWS));
-  const [wishlist, setWishlist] = useState<string[]>(() => readStoredArray('nexus_customer_wishlist', ['prod_1']));
+  const [wishlist, setWishlist] = useState<string[]>(() => readStoredArray('nexus_customer_wishlist', []));
 
   // Current real-time floating push alert toast
   const [currentPushNotification, setCurrentPushNotification] = useState<NotificationEvent | null>(null);
