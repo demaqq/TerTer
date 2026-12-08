@@ -42,9 +42,9 @@ export default defineConfig(({ mode }) => {
             if (id.includes('node_modules/firebase') || id.includes('node_modules/@firebase')) {
               return 'firebase-core';
             }
-            if (id.includes('node_modules/d3-scale') || id.includes('node_modules/recharts')) {
-              return 'charts';
-            }
+            // Chart libraries are left to automatic splitting: they are only used by
+            // lazily loaded partner views, and forcing them into one named chunk made the
+            // shop's entry bundle depend on it (it captured shared helpers like react-is).
             if (id.includes('node_modules/lucide-react')) {
               return 'icons';
             }

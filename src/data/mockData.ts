@@ -10,19 +10,19 @@ import {
   CustomerOrder,
   CustomerReview
 } from '../types';
-import ecoSolarImg from '../assets/images/eco_solar_charger_1790980924641.jpg';
-import smartPurifierImg from '../assets/images/smart_air_purifier_1790980937564.jpg';
-import superfoodImg from '../assets/images/organic_superfood_1790980948544.jpg';
-import creatorClassImg from '../assets/images/creator_masterclass_1790980958548.jpg';
-import topAvatarImg from '../assets/images/avatar_top_affiliate_1790980967811.jpg';
-import yirgacheffeCoffeeImg from '../assets/images/product_yirgacheffe_coffee_1795198105188.jpg';
-import berbereHoneyImg from '../assets/images/product_berbere_honey_1795198105254.jpg';
-import habeshaKemisImg from '../assets/images/product_habesha_kemis_1795198104409.jpg';
-import leatherBriefcaseImg from '../assets/images/product_leather_briefcase_1795198106222.jpg';
-import smartphoneEarbudsImg from '../assets/images/product_tech_smartphone_earbuds_1795198104979.jpg';
-import addisSummitImg from '../assets/images/product_event_addis_summit_1795198104992.jpg';
-import womanMerchantAvatarImg from '../assets/images/avatar_woman_merchant_1795198105113.jpg';
-import partnerPortraitAvatarImg from '../assets/images/avatar_partner_portrait_1795198104485.jpg';
+import ecoSolarImg from '../assets/images/eco_solar_charger_1790980924641.webp';
+import smartPurifierImg from '../assets/images/smart_air_purifier_1790980937564.webp';
+import superfoodImg from '../assets/images/organic_superfood_1790980948544.webp';
+import creatorClassImg from '../assets/images/creator_masterclass_1790980958548.webp';
+import topAvatarImg from '../assets/images/avatar_top_affiliate_1790980967811.webp';
+import yirgacheffeCoffeeImg from '../assets/images/product_yirgacheffe_coffee_1795198105188.webp';
+import berbereHoneyImg from '../assets/images/product_berbere_honey_1795198105254.webp';
+import habeshaKemisImg from '../assets/images/product_habesha_kemis_1795198104409.webp';
+import leatherBriefcaseImg from '../assets/images/product_leather_briefcase_1795198106222.webp';
+import smartphoneEarbudsImg from '../assets/images/product_tech_smartphone_earbuds_1795198104979.webp';
+import addisSummitImg from '../assets/images/product_event_addis_summit_1795198104992.webp';
+import womanMerchantAvatarImg from '../assets/images/avatar_woman_merchant_1795198105113.webp';
+import partnerPortraitAvatarImg from '../assets/images/avatar_partner_portrait_1795198104485.webp';
 
 export const HERO_MARKETPLACE_BANNER = `${import.meta.env.BASE_URL}assets/aistudio/heritage-hero_6e2f7250.webp`;
 export const DEFAULT_LOCAL_AVATAR = partnerPortraitAvatarImg;
