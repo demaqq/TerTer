@@ -354,6 +354,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
         <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
           <input
+            aria-label={lang === 'am' ? 'አውታረ መረብዎን ይፈልጉ' : 'Search your network'}
             type="text"
             placeholder={lang === 'am' ? 'የአባል ስም፣ ሃንድል ወይም ማዕረግ ይፈልጉ...' : 'Search downline name, handle, or rank...'}
             value={searchTerm}

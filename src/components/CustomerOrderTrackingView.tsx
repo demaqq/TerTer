@@ -241,6 +241,7 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
             <div className="relative flex-1">
               <Search className="w-4 h-4 absolute left-3.5 top-3.5 text-slate-400" />
               <input
+                aria-label={lang === 'am' ? 'የትዕዛዝ ቁጥር ወይም ስልክ' : 'Order ID or phone number'}
                 type="text"
                 placeholder={lang === 'am' ? 'የትዕዛዝ ቁጥር ያስገቡ (ምሳሌ: ORD-ET-849201)...' : 'Enter Order ID (e.g. ORD-ET-849201) or Phone...'}
                 value={searchQuery}

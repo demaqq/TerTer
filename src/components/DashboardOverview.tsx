@@ -196,6 +196,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 </div>
                 <div className="flex items-center gap-2">
                   <input 
+                    aria-label={lang === 'am' ? 'የእርስዎ የመጋበዣ ሊንክ' : 'Your referral link'}
                     type="text" 
                     readOnly 
                     value={currentUser.refUrl}

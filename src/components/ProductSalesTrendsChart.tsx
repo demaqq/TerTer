@@ -85,6 +85,7 @@ export const ProductSalesTrendsChart: React.FC<ProductSalesTrendsChartProps> = (
             {t.selectProductForTrend}
           </label>
           <select
+            aria-label={lang === 'am' ? 'የሚታየው ምርት' : 'Product to show'}
             value={selectedProductId}
             onChange={(e) => setSelectedProductId(e.target.value)}
             className={`text-xs font-semibold border rounded-xl px-3 py-1.5 focus:outline-none focus:border-indigo-500 ${
