@@ -166,6 +166,9 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
     setImagesList(prev => prev.filter((_, i) => i !== index));
   };
 
+  // Blocks double-submits synchronously; state updates land too late for fast clicks.
+  const submitInFlightRef = useRef(false);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || isSubmitting) return;
@@ -187,6 +190,8 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
     }
     setSafetyError('');
     setSubmitError('');
+    if (submitInFlightRef.current) return;
+    submitInFlightRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -252,6 +257,7 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Unable to publish this offering.');
     } finally {
+      submitInFlightRef.current = false;
       setIsSubmitting(false);
     }
   };

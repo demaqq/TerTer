@@ -695,6 +695,9 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     }
   };
 
+  // Blocks double-submits synchronously; state updates land too late for fast clicks.
+  const listingInFlightRef = useRef(false);
+
   const handleCreateListing = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || isCreatingListing) return;
@@ -705,6 +708,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       setListingError(lang === 'am' ? 'እባክዎ ቢያንስ 1 ብር የሆነ ትክክለኛ ዋጋ ያስገቡ።' : 'Enter a valid price of at least 1 Br.');
       return;
     }
+    if (listingInFlightRef.current) return;
+    listingInFlightRef.current = true;
     setIsCreatingListing(true);
     const priceInBirr = Math.round(parsedPrice * 100) / 100;
     const resolvedImage = LOCAL_PRODUCT_IMAGE_BY_TYPE[newType] || LOCAL_PRODUCT_IMAGE_BY_TYPE.physical;
@@ -777,12 +782,18 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     } catch (err) {
       setListingError(err instanceof Error ? err.message : 'Unable to validate listing.');
     } finally {
+      listingInFlightRef.current = false;
       setIsCreatingListing(false);
     }
   };
 
+  // Synchronous guard: React state updates are async, so a fast double-click could
+  // otherwise send several checkout requests before the button disables.
+  const checkoutInFlightRef = useRef(false);
+
   const handleCheckoutSubmit = async () => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || checkoutInFlightRef.current) return;
+    checkoutInFlightRef.current = true;
     setIsCheckingOut(true);
     setCheckoutError(null);
 
@@ -861,6 +872,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     } catch (error) {
       setCheckoutError(error instanceof Error ? error.message : 'Checkout simulation failed.');
     } finally {
+      checkoutInFlightRef.current = false;
       setIsCheckingOut(false);
     }
   };

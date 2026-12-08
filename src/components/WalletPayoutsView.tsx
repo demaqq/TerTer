@@ -174,6 +174,9 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
 
   const availableETB = currentUser.wallet.availableCash;
 
+  // Blocks double-submits synchronously; state updates land too late for fast clicks.
+  const submitInFlightRef = useRef(false);
+
   const handlePayoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const amountInBr = parseFloat(payoutAmountBr);
@@ -196,6 +199,8 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
       return;
     }
 
+    if (submitInFlightRef.current) return;
+    submitInFlightRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -212,6 +217,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
       const message = err instanceof Error ? err.message : 'Unknown network error';
       setPayoutErrorMsg((lang === 'am' ? 'ክፍያው አልተሳካም: ' : 'Payout failed: ') + message);
     } finally {
+      submitInFlightRef.current = false;
       setIsSubmitting(false);
     }
   };
