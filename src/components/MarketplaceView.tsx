@@ -1536,12 +1536,12 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                            (lang === 'am' ? 'አጠቃላይ እቃ' : 'General')}
                         </span>
                         {product.isNew && (
-                          <span className="bg-emerald-600/95 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm">
+                          <span className="bg-emerald-700 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm">
                             {lang === 'am' ? 'አዲስ' : 'NEW'}
                           </span>
                         )}
                         {(product.discountPercent || (product.originalPrice && product.originalPrice > product.price)) && (
-                          <span className="bg-rose-600/95 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm">
+                          <span className="bg-rose-700 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm">
                             -{product.discountPercent ?? Math.round((((product.originalPrice || product.price) - product.price) / (product.originalPrice || product.price)) * 100)}%
                           </span>
                         )}

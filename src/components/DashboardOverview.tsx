@@ -173,7 +173,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                 <div className="flex items-center gap-2 text-xs font-medium text-slate-500 mb-2">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   <span>{L('Demo network data', 'የሙከራ አውታረ መረብ መረጃ')}</span>
-                  <span className="text-slate-300 dark:text-slate-700">•</span>
+                  <span className="text-slate-300 dark:text-slate-700" aria-hidden="true">•</span>
                   <span>Sponsor: {currentUser.sponsorName}</span>
                 </div>
                 <h1 className={`text-2xl sm:text-3xl font-bold tracking-tight font-display ${isDark ? 'text-white' : 'text-slate-900'}`}>
