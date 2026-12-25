@@ -19,6 +19,10 @@ export default defineConfig(({ mode }) => {
     resolve: {
       alias: {
         '@': path.resolve(import.meta.dirname, '.'),
+        '../demo/localApi': path.resolve(
+          import.meta.dirname,
+          isArtifact ? 'src/demo/localApi.ts' : 'src/demo/unavailableApi.ts',
+        ),
         ...(isArtifact ? { 'node:crypto': path.resolve(import.meta.dirname, 'src/demo/cryptoShim.ts') } : {}),
       },
     },

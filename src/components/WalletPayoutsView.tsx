@@ -240,10 +240,10 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
   const lifetimeETB = currentUser.wallet.lifetimeEarned;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6 pb-8">
       
       {/* Wallet Header */}
-      <div className={`border rounded-2xl p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors ${
+      <div className={`border rounded-2xl sm:rounded-3xl p-5 sm:p-7 flex flex-col md:flex-row md:items-center justify-between gap-4 transition-colors shadow-sm ${
         isDark 
           ? 'bg-slate-900 border-slate-800' 
           : 'bg-white border-slate-200'

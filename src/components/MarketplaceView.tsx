@@ -903,21 +903,21 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           }`} />
         </div>
 
-        <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-          <div className="max-w-xl">
+        <div className="relative z-10 max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
+          <div className="max-w-2xl">
             <p className={`inline-flex items-start gap-1.5 text-[11px] font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
               <Info className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
-              <span>{t.demoOnly} · {t.noPaymentProcessed}</span>
+              <span className="rounded-full border border-current/20 bg-white/70 px-3 py-1.5 shadow-sm backdrop-blur-md dark:bg-slate-950/60">{t.demoOnly} · {t.noPaymentProcessed}</span>
             </p>
 
-            <h1 className={`mt-2 text-2xl sm:text-3xl font-bold tracking-tight text-balance ${isDark ? 'text-white' : 'text-slate-950'}`}>
+            <h1 className={`mt-4 text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-balance leading-[1.08] ${isDark ? 'text-white' : 'text-slate-950'}`}>
               {userMode === 'shopper' 
                 ? (lang === 'am' ? 'የኢትዮጵያ ክፍት የገበያ መደብር' : 'Open P2P Marketplace')
                 : (lang === 'am' ? 'የሙከራ ፈጣሪዎች ካታሎግ' : 'Creator Catalog')
               }
             </h1>
 
-            <p className={`mt-2 text-sm leading-6 ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
+            <p className={`mt-4 max-w-xl text-sm sm:text-base leading-7 ${isDark ? 'text-slate-100' : 'text-slate-800'}`}>
               {userMode === 'shopper'
                 ? (lang === 'am' 
                     ? 'ህጋዊ የሆኑ ማንኛውንም እቃዎች ይግዙ ወይም ይሽጡ፡ ኤሌክትሮኒክስ፣ ስማርትፎኖች፣ የሀበሻ አልባሳት፣ የይርጋጨፌ ቡና፣ የቆዳ ውጤቶች፣ የቤት እቃዎች፣ ሶፍትዌርና ትኬቶች።'
@@ -956,7 +956,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             <div className="mt-4 flex flex-wrap items-center gap-2">
               <button
                 onClick={() => onOpenAddOfferingModal ? onOpenAddOfferingModal() : setIsNewListingOpen(true)}
-                className="px-4 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm rounded-lg shadow-md transition-colors flex items-center gap-1.5 min-h-[40px] cursor-pointer"
+                className="px-5 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-sm rounded-xl shadow-md transition-colors flex items-center gap-2 min-h-[46px] cursor-pointer"
               >
                 <Plus className="w-4 h-4" /> {lang === 'am' ? 'እቃ ይሽጡ' : 'Sell an item'}
               </button>
@@ -1012,7 +1012,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
       <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 space-y-6">
       {/* Search & Filters */}
-      <div className={`rounded-2xl border p-4 space-y-4 transition-colors ${
+      <div className={`rounded-2xl border p-4 sm:p-5 space-y-4 transition-colors shadow-sm ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-300 shadow-sm'
       }`}>
         
@@ -1025,7 +1025,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             placeholder={lang === 'am' ? 'በስም፣ በምድብ፣ በሻጭ ወይም በከተማ ይፈልጉ...' : 'Search products, categories, sellers or cities...'}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
-            className={`w-full border rounded-lg pl-10 pr-9 py-2.5 text-sm transition-colors focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 ${
+            className={`w-full min-h-12 border rounded-xl pl-11 pr-9 py-3 text-sm transition-colors focus:outline-none focus:border-indigo-500 focus:ring-2 focus:ring-indigo-500/20 ${
               isDark 
                 ? 'bg-slate-950 border-slate-800 text-white placeholder-slate-500' 
                 : 'bg-slate-50 border-slate-300 text-slate-950 placeholder-slate-500'
@@ -1046,7 +1046,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         </div>
 
         {/* Category Chips */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+        <div aria-label={lang === 'am' ? 'ምድቦች' : 'Product categories'} className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           {productTypeTabs.map((tab) => {
             const isActive = selectedType === tab.id;
             return (
@@ -1055,7 +1055,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 type="button"
                 onClick={() => setSelectedType(tab.id)}
                 aria-pressed={isActive}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs rounded-lg whitespace-nowrap transition-colors cursor-pointer ${
+                className={`inline-flex min-h-10 items-center gap-1.5 px-3.5 py-2 text-xs rounded-xl whitespace-nowrap transition-colors cursor-pointer ${
                   isActive
                     ? 'bg-indigo-600 text-white font-semibold shadow-sm'
                     : isDark 
@@ -1410,7 +1410,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       )}
 
       {/* Product Catalog Grid */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2.5 sm:gap-3.5 lg:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 lg:gap-5">
         {filteredProducts.map((product) => {
           const isPlayingThis = playingAudioId === product.id;
 
@@ -1418,7 +1418,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             <div 
               key={product.id}
               onClick={() => setSelectedProductForDetail(product)}
-              className={`border rounded-lg sm:rounded-xl overflow-hidden flex flex-col justify-between group transition-all duration-200 cursor-pointer ${
+              className={`border rounded-xl sm:rounded-2xl overflow-hidden flex flex-col justify-between group transition-all duration-200 cursor-pointer hover:-translate-y-0.5 ${
                 isDark 
                   ? 'bg-slate-900 border-slate-800 shadow-md shadow-black/40 hover:border-slate-700 hover:bg-slate-900/70 hover:shadow-lg hover:shadow-black/50' 
                   : 'bg-white border-slate-200 shadow-xs hover:border-slate-300 hover:shadow-lg hover:shadow-slate-900/10'
@@ -2137,7 +2137,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
       {/* Minified Sliding Checkout Popup (Appears on Add to Cart, non-modal & non-blocking) */}
       {isMiniCheckoutOpen && cart.length > 0 && !isCartOpen && (
-        <div className="fixed bottom-16 right-3 sm:bottom-5 sm:right-5 z-50 w-[calc(100%-1.5rem)] max-w-[330px] sm:w-[350px] pointer-events-auto transition-all duration-300">
+        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 sm:bottom-5 sm:right-5 z-30 w-[calc(100%-1.5rem)] max-w-[330px] sm:w-[350px] pointer-events-auto transition-all duration-300">
           {isMiniCheckoutMinimized ? (
             /* Minimized Floating Pill Mode */
             <div 

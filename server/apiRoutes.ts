@@ -422,24 +422,34 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
       rawRecommender && buyerRefCode && rawRecommender.toLowerCase() === buyerRefCode ? '' : rawRecommender;
 
     let scopedIdempotencyKey = '';
+    let payloadHash = '';
     if (idempotencyKey) {
-      const payloadHash = createHash('sha256')
-        .update(
-          JSON.stringify({
-            cart: pricedCart.map(c => ({ id: c.product.id, q: c.quantity, p: c.product.price })),
-            buyerPhone,
-            deliverySubcity,
-            paymentGateway,
-            voucherCode,
-            recommenderHandle,
-          })
-        )
-        .digest('hex')
-        .slice(0, 16);
-      scopedIdempotencyKey = `${req.authUser?.uid || 'guest'}:${idempotencyKey}:${payloadHash}`;
-      const cached = checkIdempotencyKey(scopedIdempotencyKey);
-      if (cached) {
-        return res.json({ ...cached, idempotentReplay: true });
+      payloadHash = createHash('sha256')
+        .update(JSON.stringify({
+          cart: pricedCart.map(c => ({
+            id: c.product.id,
+            quantity: c.quantity,
+            price: c.product.price,
+            imageUrl: c.product.imageUrl,
+          })),
+          buyerName,
+          buyerPhone,
+          deliverySubcity,
+          deliveryAddress,
+          paymentGateway,
+          voucherCode,
+          affiliateRank,
+          buyerRefCode,
+          recommenderHandle,
+        }))
+        .digest('hex');
+      scopedIdempotencyKey = `${req.authUser?.uid || 'guest'}:${idempotencyKey}`;
+      const cached = checkIdempotencyKey(scopedIdempotencyKey, payloadHash);
+      if (cached?.kind === 'replay') {
+        return res.json({ ...cached.response, idempotentReplay: true });
+      }
+      if (cached?.kind === 'conflict') {
+        return res.status(409).json({ error: 'This idempotency key was already used for a different checkout request.' });
       }
     }
 
@@ -456,7 +466,7 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
         recommenderHandle,
       });
       if (scopedIdempotencyKey) {
-        storeIdempotencyKey(scopedIdempotencyKey, result);
+        storeIdempotencyKey(scopedIdempotencyKey, payloadHash, result);
       }
       return res.json(result);
     } catch (err) {

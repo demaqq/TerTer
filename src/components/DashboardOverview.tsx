@@ -109,15 +109,15 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
   const maxAmount = Math.max(...chartPoints.map(p => p.amount));
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6 pb-8">
       
       {/* Dashboard Sub-Navigation Tabs */}
-      <div className={`p-1 rounded-xl border flex items-center gap-1 overflow-x-auto no-scrollbar transition-colors ${
+      <div role="tablist" aria-label={lang === 'am' ? 'የዳሽቦርድ ክፍሎች' : 'Dashboard sections'} className={`p-1 rounded-2xl border flex items-center gap-1 overflow-x-auto no-scrollbar transition-colors shadow-sm ${
         isDark ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
       }`}>
         <button
           onClick={() => setActiveSubTab('overview')}
-          className={`shrink-0 whitespace-nowrap px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-center gap-2 ${
+          role="tab" aria-selected={activeSubTab === 'overview'} className={`shrink-0 min-h-11 whitespace-nowrap px-4 py-2.5 text-xs rounded-xl transition-colors flex items-center justify-center gap-2 ${
             activeSubTab === 'overview'
               ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 font-semibold'
               : isDark ? 'text-slate-400 hover:text-white font-medium' : 'text-slate-500 hover:text-slate-900 font-medium'
@@ -129,7 +129,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
         <button
           onClick={() => setActiveSubTab('projection')}
-          className={`shrink-0 whitespace-nowrap px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-center gap-2 ${
+          role="tab" aria-selected={activeSubTab === 'projection'} className={`shrink-0 min-h-11 whitespace-nowrap px-4 py-2.5 text-xs rounded-xl transition-colors flex items-center justify-center gap-2 ${
             activeSubTab === 'projection'
               ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 font-semibold'
               : isDark ? 'text-slate-400 hover:text-white font-medium' : 'text-slate-500 hover:text-slate-900 font-medium'
@@ -141,7 +141,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
         <button
           onClick={() => setActiveSubTab('architecture')}
-          className={`shrink-0 whitespace-nowrap px-3 py-2 text-xs rounded-lg transition-colors flex items-center justify-center gap-2 ${
+          role="tab" aria-selected={activeSubTab === 'architecture'} className={`shrink-0 min-h-11 whitespace-nowrap px-4 py-2.5 text-xs rounded-xl transition-colors flex items-center justify-center gap-2 ${
             activeSubTab === 'architecture'
               ? 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300 font-semibold'
               : isDark ? 'text-slate-400 hover:text-white font-medium' : 'text-slate-500 hover:text-slate-900 font-medium'
@@ -163,7 +163,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
       ) : (
         <>
           {/* Top Banner: Welcome & Ref Share Hub */}
-          <div className={`border rounded-2xl p-6 transition-colors ${
+          <div className={`border rounded-2xl sm:rounded-3xl p-5 sm:p-7 transition-colors shadow-sm ${
             isDark 
               ? 'bg-slate-900 border-slate-800' 
               : 'bg-white border-slate-200'
