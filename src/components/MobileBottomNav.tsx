@@ -34,7 +34,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
   if (userMode === 'shopper') {
     return (
       <nav 
-        className={`fixed bottom-0 left-0 right-0 z-40 md:hidden border-t px-2 pt-1 transition-colors ${
+        className={`fixed bottom-0 left-0 right-0 z-40 md:hidden border-t px-2 pt-1.5 transition-colors ${
           isDark
             ? 'bg-slate-950/85 border-slate-800 shadow-[0_-10px_30px_-12px_rgba(0,0,0,0.8)] backdrop-blur-2xl'
             : 'bg-white/85 border-slate-200 shadow-[0_-10px_30px_-14px_rgba(58,46,26,0.35)] backdrop-blur-2xl'
@@ -76,7 +76,7 @@ export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({
 
   return (
     <nav 
-      className={`fixed bottom-0 left-0 right-0 z-40 md:hidden border-t px-2 pt-1 transition-colors ${
+      className={`fixed bottom-0 left-0 right-0 z-40 md:hidden border-t px-2 pt-1.5 transition-colors ${
         isDark
           ? 'bg-slate-950/85 border-slate-800 shadow-[0_-10px_30px_-12px_rgba(0,0,0,0.8)] backdrop-blur-2xl'
           : 'bg-white/85 border-slate-200 shadow-[0_-10px_30px_-14px_rgba(58,46,26,0.35)] backdrop-blur-2xl'

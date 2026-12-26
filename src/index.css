@@ -134,6 +134,22 @@ html.dark {
     text-rendering: optimizeLegibility;
   }
 
+  button, input, select, textarea {
+    font: inherit;
+  }
+
+  button:not(:disabled) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  img {
+    display: block;
+  }
+
   html.dark body {
     background-image:
       radial-gradient(1100px 620px at 12% -8%, rgb(240 138 0 / 0.07), transparent 62%),

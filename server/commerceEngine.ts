@@ -128,9 +128,9 @@ const SERVER_PROMO_VOUCHERS: Record<
   TER10: { discountPercent: 10, maxDiscountETB: 500, minOrderETB: 1000, label: 'Ter-Ter 10% Community Discount (up to 500 Br)', maxUses: 1500, usedCount: 64, expiresAt: '2027-12-31T23:59:59Z' },
 };
 
-const idempotencyStore = new Map<string, { response: any; expiresAt: number }>();
+const idempotencyStore = new Map<string, { fingerprint: string; response: any; expiresAt: number }>();
 
-export function checkIdempotencyKey(key?: string) {
+export function checkIdempotencyKey(key: string | undefined, fingerprint: string) {
   if (!key) return null;
   const entry = idempotencyStore.get(key.trim());
   if (!entry) return null;
@@ -138,14 +138,17 @@ export function checkIdempotencyKey(key?: string) {
     idempotencyStore.delete(key.trim());
     return null;
   }
-  return entry.response;
+  return entry.fingerprint === fingerprint
+    ? { kind: 'replay' as const, response: entry.response }
+    : { kind: 'conflict' as const };
 }
 
-export function storeIdempotencyKey(key: string, response: any) {
+export function storeIdempotencyKey(key: string, fingerprint: string, response: any) {
   if (!key) return;
   const cleaned = key.trim();
   if (!cleaned) return;
   idempotencyStore.set(cleaned, {
+    fingerprint,
     response,
     expiresAt: Date.now() + 24 * 60 * 60 * 1000, // 24 hours
   });
@@ -153,6 +156,11 @@ export function storeIdempotencyKey(key: string, response: any) {
     const now = Date.now();
     for (const [k, v] of idempotencyStore) {
       if (v.expiresAt <= now) idempotencyStore.delete(k);
+    }
+    while (idempotencyStore.size > 2000) {
+      const oldestKey = idempotencyStore.keys().next().value;
+      if (oldestKey === undefined) break;
+      idempotencyStore.delete(oldestKey);
     }
   }
 }

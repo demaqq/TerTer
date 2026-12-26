@@ -1,6 +1,16 @@
 import { IS_STATIC_DEMO } from './staticDemo';
 import { NETWORK_ERROR_EN, localizeServerError } from './serverErrors';
 
+/** A non-2xx API reply; `status` lets callers react to specific cases such as 409. */
+export class ApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
 type AuthTokenProvider = () => Promise<string | null>;
 
 let authTokenProvider: AuthTokenProvider | null = null;
@@ -34,7 +44,7 @@ export async function apiFetch<T = unknown>(
     const local = await handleLocalApi(url, options);
     const localData = local.body as any;
     if (local.status >= 400) {
-      throw new Error(localizeServerError((localData && typeof localData.error === 'string' && localData.error) || `Request failed (${local.status})`));
+      throw new ApiError(localizeServerError((localData && typeof localData.error === 'string' && localData.error) || `Request failed (${local.status})`), local.status);
     }
     return localData as T;
   }
@@ -65,7 +75,7 @@ export async function apiFetch<T = unknown>(
     const message =
       (data && typeof data.error === 'string' && data.error) ||
       `Request failed (${response.status})`;
-    throw new Error(localizeServerError(message));
+    throw new ApiError(localizeServerError(message), response.status);
   }
 
   return data as T;

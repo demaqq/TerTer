@@ -139,6 +139,15 @@ test('repeating a checkout with the same idempotency key returns the same order'
   assert.ok(a.body.idempotentReplay || b.body.idempotentReplay);
 });
 
+test('reusing an idempotency key for a different order is refused, and a new key works', async () => {
+  const api = makeApi();
+  const first = { cart: [line('prod_music_01', 1, 2800)], idempotencyKey: 'test-key-conflict' };
+  assert.equal((await api('/api/marketplace/checkout', first)).status, 200);
+  const edited = { ...first, cart: [line('prod_music_01', 2, 2800)] };
+  assert.equal((await api('/api/marketplace/checkout', edited)).status, 409);
+  assert.equal((await api('/api/marketplace/checkout', { ...edited, idempotencyKey: 'test-key-conflict-2' })).status, 200);
+});
+
 test('a screened listing is charged at its screened price', async () => {
   const api = makeApi();
   const v = await api('/api/marketplace/listings/validate', { name: 'Mesob basket', priceETB: 750, productType: 'handmade', category: 'Handmade & Crafts', inStock: 3, safetyCertified: true });
