@@ -354,6 +354,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
         <div className="relative w-full sm:w-80">
           <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
           <input
+            aria-label={lang === 'am' ? 'አውታረ መረብዎን ይፈልጉ' : 'Search your network'}
             type="text"
             placeholder={lang === 'am' ? 'የአባል ስም፣ ሃንድል ወይም ማዕረግ ይፈልጉ...' : 'Search downline name, handle, or rank...'}
             value={searchTerm}
@@ -675,7 +676,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
 
       {/* Dynamic Add Downline Promoter Modal */}
       {isAddPromoterModalOpen && (
-        <div className={`fixed inset-0 z-50 flex items-center justify-center p-3 transition-all ${
+        <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'አዲስ አባል ጨምር' : 'Add a team member'} className={`fixed inset-0 z-50 flex items-center justify-center p-3 transition-all ${
           isDark ? 'bg-slate-950/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
         }`}>
           <div className={`w-full max-w-[92vw] sm:max-w-sm max-h-[86vh] overflow-y-auto rounded-2xl border p-4 sm:p-5 transition-all ${
@@ -785,7 +786,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
 
       {/* Selected Member Detail Modal Drawer */}
       {selectedMember && (
-        <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all animate-fadeIn ${
+        <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'የአባል ዝርዝሮች' : 'Team member details'} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all animate-fadeIn ${
           isDark ? 'bg-slate-950/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
         }`}>
           <div className={`w-full max-w-[96vw] sm:max-w-md max-h-[86vh] sm:max-h-[82vh] rounded-t-2xl sm:rounded-2xl border flex flex-col overflow-hidden transition-all mx-auto ${

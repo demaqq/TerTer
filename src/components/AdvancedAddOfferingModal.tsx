@@ -166,6 +166,9 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
     setImagesList(prev => prev.filter((_, i) => i !== index));
   };
 
+  // Blocks double-submits synchronously; state updates land too late for fast clicks.
+  const submitInFlightRef = useRef(false);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!title.trim() || isSubmitting) return;
@@ -187,6 +190,8 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
     }
     setSafetyError('');
     setSubmitError('');
+    if (submitInFlightRef.current) return;
+    submitInFlightRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -252,12 +257,13 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Unable to publish this offering.');
     } finally {
+      submitInFlightRef.current = false;
       setIsSubmitting(false);
     }
   };
 
   return (
-    <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
+    <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'አዲስ ምርት ፍጠር' : 'Create a new offering'} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
       isDark ? 'bg-slate-950/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
     }`}>
       <div className={`w-full max-w-[96vw] sm:max-w-lg md:max-w-xl max-h-[86vh] sm:max-h-[84vh] rounded-t-2xl sm:rounded-2xl border flex flex-col overflow-hidden transition-all mx-auto ${

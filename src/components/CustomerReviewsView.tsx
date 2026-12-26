@@ -299,6 +299,7 @@ export const CustomerReviewsView: React.FC<CustomerReviewsViewProps> = ({
       {/* Add Review Modal */}
       {isModalOpen && (
         <div 
+          role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'አስተያየት ይጻፉ' : 'Write a review'}
           className={`fixed inset-0 z-50 flex items-center justify-center p-3 animate-in fade-in duration-200 ${
             isDark ? 'bg-slate-950/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
           }`}

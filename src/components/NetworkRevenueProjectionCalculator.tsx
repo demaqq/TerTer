@@ -225,6 +225,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
               </span>
             </div>
             <input
+              aria-label={lang === 'am' ? 'ንቁ የችርቻሮ አጋሮች (ደረጃ 1)' : 'Active retail partners (Level 1)'}
               type="range"
               min={1}
               max={25}
@@ -253,6 +254,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
               </span>
             </div>
             <input
+              aria-label={lang === 'am' ? 'የወራጅ ማባዣ ምጣኔ' : 'Downline duplication factor'}
               type="range"
               min={1.0}
               max={5.0}
@@ -281,6 +283,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
               </span>
             </div>
             <input
+              aria-label={lang === 'am' ? 'ወርሃዊ የሽያጭ መጠን በአባል' : 'Average monthly volume per member'}
               type="range"
               min={2500}
               max={150000}
@@ -313,6 +316,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
               </span>
             </div>
             <input
+              aria-label={lang === 'am' ? 'የግል የችርቻሮ ሽያጭ' : 'Personal retail sales'}
               type="range"
               min={0}
               max={250000}

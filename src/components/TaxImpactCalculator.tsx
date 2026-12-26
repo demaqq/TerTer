@@ -119,6 +119,7 @@ export const TaxImpactCalculator: React.FC<TaxImpactCalculatorProps> = ({
                 Br
               </span>
               <input
+                aria-label={lang === 'am' ? 'የሚጠበቅ ጠቅላላ ገቢ በብር' : 'Projected gross earnings in Birr'}
                 type="number"
                 min={100}
                 step={1000}
@@ -171,6 +172,7 @@ export const TaxImpactCalculator: React.FC<TaxImpactCalculatorProps> = ({
               <span>1M Br</span>
             </div>
             <input
+              aria-label={lang === 'am' ? 'የሚጠበቅ ጠቅላላ ገቢ ማንሸራተቻ' : 'Projected gross earnings slider'}
               type="range"
               min={1000}
               max={1000000}

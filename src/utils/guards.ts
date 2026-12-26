@@ -30,6 +30,11 @@ export function sanitizeSafeMediaUrl(url: unknown, fallback = ''): string {
     trimmed.startsWith('./assets/') ||
     trimmed.startsWith('blob:')
   ) {
+    // Bundled catalog photos moved from hashed .jpg to .webp; URLs saved in a
+    // browser before that change no longer exist, so use the fallback instead.
+    if (/^\.?\/assets\/[a-z0-9_]+_\d{10,}-[\w-]{6,}\.jpg$/i.test(trimmed) && fallback) {
+      return fallback;
+    }
     return trimmed;
   }
 

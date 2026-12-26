@@ -231,7 +231,7 @@ const menuRef = useRef<HTMLDivElement | null>(null);
             {/* Amharic / English Language Toggle */}
             <button
               onClick={toggleLanguage}
-              aria-label={lang === 'en' ? 'ወደ አማርኛ ቀይር' : 'Switch to English'}
+              aria-label={lang === 'en' ? 'Switch language to Amharic' : 'ቋንቋውን ወደ እንግሊዝኛ ቀይር'}
               className={`px-2 sm:px-2.5 py-1.5 rounded-lg border text-xs font-semibold transition-colors shrink-0 ${
                 isDark 
                   ? 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-800' 

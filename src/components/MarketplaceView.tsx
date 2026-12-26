@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   ShoppingBag,
   Search,
@@ -45,7 +45,7 @@ import { Language, translations } from '../utils/translations';
 import { localizeDeliveryOption, localizeEta, localizeSellerName } from '../utils/displayText';
 import { LOCAL_PRODUCT_IMAGE_BY_TYPE } from '../data/mockData';
 import { useCommerceConfig } from '../hooks/useCommerceConfig';
-import { apiFetch } from '../utils/apiClient';
+import { ApiError, apiFetch } from '../utils/apiClient';
 import { sanitizeSafeMediaUrl } from '../utils/guards';
 
 const ProductDetailModal = React.lazy(() =>
@@ -155,6 +155,11 @@ interface MarketplaceViewProps {
   onNavigateToTracking?: (orderId?: string) => void;
 }
 
+const createIdempotencyKey = (): string =>
+  typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `idem_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`;
+
 export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   products,
   currentUser,
@@ -201,11 +206,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const [isCreatingListing, setIsCreatingListing] = useState(false);
   const [paymentGateway, setPaymentGateway] = useState<'telebirr' | 'cbe_birr' | 'cbe_bank' | 'boa_bank' | 'awash_bank' | 'card'>('telebirr');
   const [recommenderHandle, setRecommenderHandle] = useState('');
-  const [checkoutIdempotencyKey, setCheckoutIdempotencyKey] = useState<string>(() =>
-    typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-      ? crypto.randomUUID()
-      : `idem_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
-  );
+  const [checkoutIdempotencyKey, setCheckoutIdempotencyKey] = useState<string>(createIdempotencyKey);
   const [isCheckingOut, setIsCheckingOut] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
   const [orderReceipt, setOrderReceipt] = useState<{
@@ -281,9 +282,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       quantity,
       timestamp: Date.now(),
     });
-    // Automatically slide out the Minified Sliding Checkout Popup!
+    // Show the quick-checkout panel. On phones it starts as the compact pill so it
+    // doesn't cover the catalog; one tap expands it.
+    const isSmallScreen = typeof window !== 'undefined' && window.matchMedia?.('(max-width: 639px)').matches;
     setIsMiniCheckoutOpen(true);
-    setIsMiniCheckoutMinimized(false);
+    setIsMiniCheckoutMinimized(Boolean(isSmallScreen));
   };
 
   const [receiptDownloaded, setReceiptDownloaded] = useState(false);
@@ -531,6 +534,22 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     return (b.salesCount || 0) - (a.salesCount || 0);
   });
 
+  // "/" jumps to the product search, unless the user is already typing somewhere.
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target && (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))) return;
+      if (!searchInputRef.current) return;
+      e.preventDefault();
+      searchInputRef.current.focus();
+      searchInputRef.current.select();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+
   // Escape closes whichever overlay is on top.
   useEscapeKey(isSafetyPolicyModalOpen, () => setIsSafetyPolicyModalOpen(false));
   useEscapeKey(isNewListingOpen && !isSafetyPolicyModalOpen, () => setIsNewListingOpen(false));
@@ -677,6 +696,9 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     }
   };
 
+  // Blocks double-submits synchronously; state updates land too late for fast clicks.
+  const listingInFlightRef = useRef(false);
+
   const handleCreateListing = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!newTitle.trim() || isCreatingListing) return;
@@ -687,6 +709,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       setListingError(lang === 'am' ? 'እባክዎ ቢያንስ 1 ብር የሆነ ትክክለኛ ዋጋ ያስገቡ።' : 'Enter a valid price of at least 1 Br.');
       return;
     }
+    if (listingInFlightRef.current) return;
+    listingInFlightRef.current = true;
     setIsCreatingListing(true);
     const priceInBirr = Math.round(parsedPrice * 100) / 100;
     const resolvedImage = LOCAL_PRODUCT_IMAGE_BY_TYPE[newType] || LOCAL_PRODUCT_IMAGE_BY_TYPE.physical;
@@ -759,12 +783,18 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     } catch (err) {
       setListingError(err instanceof Error ? err.message : 'Unable to validate listing.');
     } finally {
+      listingInFlightRef.current = false;
       setIsCreatingListing(false);
     }
   };
 
+  // Synchronous guard: React state updates are async, so a fast double-click could
+  // otherwise send several checkout requests before the button disables.
+  const checkoutInFlightRef = useRef(false);
+
   const handleCheckoutSubmit = async () => {
-    if (cart.length === 0) return;
+    if (cart.length === 0 || checkoutInFlightRef.current) return;
+    checkoutInFlightRef.current = true;
     setIsCheckingOut(true);
     setCheckoutError(null);
 
@@ -834,15 +864,21 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       setVoucherInput('');
       setVoucherMsg(null);
       setRecommenderHandle('');
-      setCheckoutIdempotencyKey(
-        typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
-          ? crypto.randomUUID()
-          : `idem_${Date.now()}_${Math.random().toString(36).slice(2, 10)}`
-      );
+      setCheckoutIdempotencyKey(createIdempotencyKey());
       setOrderReceipt(receipt);
     } catch (error) {
-      setCheckoutError(error instanceof Error ? error.message : 'Checkout simulation failed.');
+      if (error instanceof ApiError && error.status === 409) {
+        // An earlier attempt reached the server but its reply was lost, and the order was edited since.
+        // The old key can never succeed now, so issue a new one and let the shopper decide.
+        setCheckoutIdempotencyKey(createIdempotencyKey());
+        setCheckoutError(lang === 'am'
+          ? 'የቀድሞው ሙከራዎ ትዕዛዝ ፈጥሮ ሊሆን ይችላል። የተስተካከለውን እንደ አዲስ ትዕዛዝ ለመላክ እንደገና ይጫኑ።'
+          : 'Your earlier attempt may already have created an order. Press again to place this updated cart as a new order.');
+      } else {
+        setCheckoutError(error instanceof Error ? error.message : 'Checkout simulation failed.');
+      }
     } finally {
+      checkoutInFlightRef.current = false;
       setIsCheckingOut(false);
     }
   };
@@ -903,11 +939,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           }`} />
         </div>
 
-        <div className="relative z-10 max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
+        <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-6">
           <div className="max-w-2xl">
-            <p className={`inline-flex items-start gap-1.5 text-[11px] font-medium ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+            <p className={`inline-flex items-start gap-1.5 rounded-2xl border border-current/20 bg-white/70 px-3 py-1.5 text-[11px] font-medium shadow-sm backdrop-blur-md dark:bg-slate-950/60 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
               <Info className="w-3.5 h-3.5 mt-px shrink-0" aria-hidden="true" />
-              <span className="rounded-full border border-current/20 bg-white/70 px-3 py-1.5 shadow-sm backdrop-blur-md dark:bg-slate-950/60">{t.demoOnly} · {t.noPaymentProcessed}</span>
+              <span>{t.demoOnly} · {t.noPaymentProcessed}</span>
             </p>
 
             <h1 className={`mt-4 text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-balance leading-[1.08] ${isDark ? 'text-white' : 'text-slate-950'}`}>
@@ -963,13 +999,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
               <button
                 onClick={() => {
-                  if (cart.length > 0) {
-                    setIsMiniCheckoutOpen(prev => !prev);
-                    setIsMiniCheckoutMinimized(false);
-                  } else {
-                    setIsCartOpen(true);
-                  }
+                  // "Cart" always opens the full cart; the mini panel is only a shortcut after adding.
+                  setIsMiniCheckoutOpen(false);
+                  setIsCartOpen(true);
                 }}
+                aria-haspopup="dialog"
                 className={`relative px-4 py-2 rounded-lg border text-sm font-medium shadow-sm backdrop-blur-sm transition-colors flex items-center gap-2 min-h-[40px] cursor-pointer ${
                   isDark 
                     ? 'bg-slate-950/90 hover:bg-slate-900 text-white border-slate-700' 
@@ -1020,8 +1054,16 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         <div className="relative w-full">
           <Search className={`w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none ${isDark ? 'text-slate-400' : 'text-slate-600'}`} />
           <input
+            ref={searchInputRef}
             type="search"
             aria-label={lang === 'am' ? 'ምርቶችን ይፈልጉ' : 'Search products'}
+            aria-keyshortcuts="/"
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && searchTerm) {
+                e.preventDefault();
+                setSearchTerm('');
+              }
+            }}
             placeholder={lang === 'am' ? 'በስም፣ በምድብ፣ በሻጭ ወይም በከተማ ይፈልጉ...' : 'Search products, categories, sellers or cities...'}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -1512,12 +1554,12 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                            (lang === 'am' ? 'አጠቃላይ እቃ' : 'General')}
                         </span>
                         {product.isNew && (
-                          <span className="bg-emerald-600/95 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm">
+                          <span className="bg-emerald-700 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm">
                             {lang === 'am' ? 'አዲስ' : 'NEW'}
                           </span>
                         )}
                         {(product.discountPercent || (product.originalPrice && product.originalPrice > product.price)) && (
-                          <span className="bg-rose-600/95 text-white text-[9px] font-bold px-1.5 py-0.5 rounded shadow-sm">
+                          <span className="bg-rose-700 text-white text-[10px] font-bold px-1.5 py-0.5 rounded shadow-sm">
                             -{product.discountPercent ?? Math.round((((product.originalPrice || product.price) - product.price) / (product.originalPrice || product.price)) * 100)}%
                           </span>
                         )}
@@ -1706,6 +1748,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       {/* Slide-out Instant Checkout Mini-Cart Drawer */}
       {isCartOpen && (
         <div 
+          role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'የግዢ ጋሪ' : 'Shopping cart'}
           className={`fixed inset-0 z-50 flex justify-end animate-in fade-in duration-200 ${
             isDark ? 'bg-slate-950/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
           }`}
@@ -2137,7 +2180,9 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
       {/* Minified Sliding Checkout Popup (Appears on Add to Cart, non-modal & non-blocking) */}
       {isMiniCheckoutOpen && cart.length > 0 && !isCartOpen && (
-        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] right-3 sm:bottom-5 sm:right-5 z-30 w-[calc(100%-1.5rem)] max-w-[330px] sm:w-[350px] pointer-events-auto transition-all duration-300">
+        /* Layered under the sticky header (z-40), so its height is capped to end below the header and
+           above the bottom nav (shown below md); otherwise the close button ends up covered. */
+        <div className="fixed bottom-[calc(5rem+env(safe-area-inset-bottom))] md:bottom-5 right-3 sm:right-5 z-30 w-[calc(100%-1.5rem)] max-w-[330px] sm:w-[350px] max-h-[calc(100dvh-10rem-env(safe-area-inset-bottom))] md:max-h-[calc(100dvh-6.25rem)] flex flex-col pointer-events-auto transition-all duration-300">
           {isMiniCheckoutMinimized ? (
             /* Minimized Floating Pill Mode */
             <div 
@@ -2200,14 +2245,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           ) : (
             /* Full Minified Sliding Checkout Popup Card */
             <div 
-              className={`rounded-xl border shadow-2xl overflow-hidden flex flex-col transition-all duration-300 animate-in slide-in-from-bottom-5 sm:slide-in-from-right-5 duration-300 ${
+              className={`rounded-xl border shadow-2xl overflow-y-auto overscroll-contain min-h-0 flex flex-col transition-all duration-300 animate-in slide-in-from-bottom-5 sm:slide-in-from-right-5 duration-300 ${
                 isDark 
                   ? 'bg-slate-900/95 border-slate-700/80 text-white shadow-indigo-950/40 backdrop-blur-xl' 
                   : 'bg-white border-slate-300 text-slate-900 shadow-slate-900/20'
               }`}
             >
-              {/* Card Header */}
-              <div className={`p-2.5 sm:p-3 border-b flex items-center justify-between shrink-0 ${
+              {/* Card Header (sticky so close/minimize stay reachable while the body scrolls) */}
+              <div className={`sticky top-0 z-10 p-2.5 sm:p-3 border-b flex items-center justify-between shrink-0 ${
                 isDark ? 'border-slate-800 bg-slate-950/50' : 'border-slate-200 bg-slate-50'
               }`}>
                 <div className="flex items-center gap-2">
@@ -2237,7 +2282,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     onClick={() => setIsMiniCheckoutMinimized(true)}
                     className="w-7 h-7 rounded-lg text-slate-600 hover:text-slate-950 hover:bg-slate-200 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
                     title={lang === 'am' ? 'አሳንስ' : 'Minimize'}
-                    aria-label="Minimize"
+                    aria-label={lang === 'am' ? 'አሳንስ' : 'Minimize'}
                   >
                     <ChevronDown className="w-4 h-4" />
                   </button>
@@ -2251,7 +2296,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     }}
                     className="w-7 h-7 rounded-lg text-slate-600 hover:text-slate-950 hover:bg-slate-200 dark:text-slate-400 dark:hover:text-slate-200 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
                     title={lang === 'am' ? 'ሙሉ ዝርዝር' : 'Expand full drawer'}
-                    aria-label="Expand full drawer"
+                    aria-label={lang === 'am' ? 'ሙሉ ጋሪውን ክፈት' : 'Open full cart'}
                   >
                     <Maximize2 className="w-3.5 h-3.5" />
                   </button>
@@ -2262,7 +2307,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     onClick={() => setIsMiniCheckoutOpen(false)}
                     className="w-7 h-7 rounded-lg text-slate-600 hover:text-rose-600 hover:bg-rose-50 dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-slate-800 flex items-center justify-center transition-colors cursor-pointer"
                     title={lang === 'am' ? 'ዝጋ' : 'Close'}
-                    aria-label="Close"
+                    aria-label={lang === 'am' ? 'ዝጋ' : 'Close'}
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -2288,7 +2333,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
               )}
 
               {/* Cart Items List Preview (Scrollable compact stack) */}
-              <div className="p-3.5 space-y-2 max-h-40 overflow-y-auto no-scrollbar">
+              <div className="shrink-0 p-3.5 space-y-2 max-h-40 overflow-y-auto no-scrollbar">
                 {cart.map((item) => (
                   <div 
                     key={item.product.id}
@@ -2598,7 +2643,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
       {/* P2P New Listing Modal (Physical, Lecture, Video, Music, Ticket) */}
       {isNewListingOpen && (
-        <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
+        <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'እቃ ይሽጡ' : 'Sell an item'} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
           isDark ? 'bg-slate-950/75 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
         }`}>
           <div className={`w-full max-w-[96vw] sm:max-w-md max-h-[86vh] sm:max-h-[82vh] rounded-t-2xl sm:rounded-2xl border shadow-2xl flex flex-col overflow-hidden transition-colors mx-auto ${
@@ -2812,7 +2857,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
       {/* Simulated order summary */}
       {orderReceipt && (
-        <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
+        <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'የትዕዛዝ ማጠቃለያ' : 'Order summary'} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
           isDark ? 'bg-slate-950/80 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
         }`}>
           <div className={`w-full max-w-[96vw] sm:max-w-md max-h-[86vh] sm:max-h-[82vh] rounded-t-2xl sm:rounded-2xl border shadow-2xl flex flex-col overflow-hidden transition-colors mx-auto ${
@@ -3106,7 +3151,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
       {/* Safe Marketplace & Prohibited Items Policy Modal */}
       {isSafetyPolicyModalOpen && (
-        <div className={`fixed inset-0 z-50 flex items-center justify-center p-3 transition-all ${
+        <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'የደህንነት ፖሊሲ' : 'Safe goods policy'} className={`fixed inset-0 z-50 flex items-center justify-center p-3 transition-all ${
           isDark ? 'bg-slate-950/85 backdrop-blur-md' : 'bg-slate-900/35 backdrop-blur-sm'
         }`}>
           <div className={`w-full max-w-[94vw] sm:max-w-lg max-h-[84vh] rounded-2xl border shadow-2xl flex flex-col overflow-hidden transition-all ${

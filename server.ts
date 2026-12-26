@@ -3,6 +3,7 @@ import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import dotenv from 'dotenv';
+import compression from 'compression';
 import { createServer } from 'node:http';
 import { createApiRoutes, type ApiResponse } from './server/apiRoutes.ts';
 import { registerListingPrice, resolveProductPrice } from './server/priceResolver.ts';
@@ -28,6 +29,8 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
 
 app.disable('x-powered-by');
 app.set('trust proxy', 1);
+// gzip/deflate responses (JS, CSS, JSON); images are already compressed and skipped by default.
+app.use(compression());
 app.use(express.json({ limit: '1mb' }));
 app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
   if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {

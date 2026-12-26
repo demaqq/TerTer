@@ -174,6 +174,9 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
 
   const availableETB = currentUser.wallet.availableCash;
 
+  // Blocks double-submits synchronously; state updates land too late for fast clicks.
+  const submitInFlightRef = useRef(false);
+
   const handlePayoutSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const amountInBr = parseFloat(payoutAmountBr);
@@ -196,6 +199,8 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
       return;
     }
 
+    if (submitInFlightRef.current) return;
+    submitInFlightRef.current = true;
     setIsSubmitting(true);
 
     try {
@@ -212,6 +217,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
       const message = err instanceof Error ? err.message : 'Unknown network error';
       setPayoutErrorMsg((lang === 'am' ? 'ክፍያው አልተሳካም: ' : 'Payout failed: ') + message);
     } finally {
+      submitInFlightRef.current = false;
       setIsSubmitting(false);
     }
   };
@@ -555,6 +561,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
           }`}>
             <span className={`font-bold block mb-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>{L('Minimum payout threshold', 'ዝቅተኛ የክፍያ መጠን')}</span>
             <select
+              aria-label={lang === 'am' ? 'ዝቅተኛ የክፍያ መጠን' : 'Minimum payout threshold'}
               value={autoThreshold}
               onChange={(e) => setAutoThreshold(parseInt(e.target.value))}
               className={`w-full border rounded-lg px-3 py-1.5 font-mono ${
@@ -766,6 +773,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
           <div className="relative w-full sm:w-72">
             <Search className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" />
             <input
+              aria-label={lang === 'am' ? 'መዝገቡን ይፈልጉ' : 'Search the ledger'}
               type="text"
               placeholder={t.searchLedgerPlaceholder || "Search downline, product, or ref..."}
               value={ledgerSearch}
@@ -803,6 +811,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
 
             {/* Sort Dropdown */}
             <select
+              aria-label={lang === 'am' ? 'መዝገቡን ደርድር' : 'Sort the ledger'}
               value={ledgerSort}
               onChange={(e) => setLedgerSort(e.target.value as 'newest' | 'highest' | 'lowest')}
               className={`border rounded-lg px-2.5 py-1 text-xs font-semibold focus:outline-none ${
@@ -1016,6 +1025,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
                     {lang === 'am' ? 'የክፍያ መቀበያ መንገድ' : 'Settlement Gateway'}
                   </label>
                   <select
+                    aria-label={lang === 'am' ? 'የክፍያ መቀበያ መንገድ' : 'Settlement gateway'}
                     value={selectedGateway}
                     onChange={(e) => {
                       const gw = e.target.value as typeof selectedGateway;

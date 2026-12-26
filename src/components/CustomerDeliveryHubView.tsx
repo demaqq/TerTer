@@ -204,6 +204,7 @@ export const CustomerDeliveryHubView: React.FC<CustomerDeliveryHubViewProps> = (
                 {lang === 'am' ? 'ክፍለ ከተማ ይምረጡ' : 'Select Addis Ababa Sub-city / Area'}
               </label>
               <select
+                aria-label={lang === 'am' ? 'ክፍለ ከተማ' : 'Addis Ababa sub-city'}
                 value={effectiveSubcityId}
                 onChange={(e) => setSelectedSubcityId(e.target.value)}
                 className={`w-full p-3 rounded-xl border text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-purple-500/40 ${
@@ -224,6 +225,7 @@ export const CustomerDeliveryHubView: React.FC<CustomerDeliveryHubViewProps> = (
               </label>
               <div className="flex items-center gap-3">
                 <input
+                  aria-label={lang === 'am' ? 'የግዢ መጠን በብር' : 'Estimated order value in Birr'}
                   type="range"
                   min="500"
                   max="10000"
