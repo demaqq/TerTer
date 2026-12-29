@@ -346,8 +346,18 @@ export default function App() {
         : [],
     }));
   });
-  const [customerReviews, setCustomerReviews] = useState<CustomerReview[]>(() => readStoredArray('nexus_customer_reviews', INITIAL_CUSTOMER_REVIEWS));
-  const [wishlist, setWishlist] = useState<string[]>(() => readStoredArray('nexus_customer_wishlist', []));
+  const [customerReviews, setCustomerReviews] = useState<CustomerReview[]>(() => readStoredArray<CustomerReview>(
+    'nexus_customer_reviews',
+    INITIAL_CUSTOMER_REVIEWS,
+    (item) => {
+      const r = item as Partial<CustomerReview> | null;
+      return Boolean(r) && typeof r === 'object' &&
+        typeof r!.id === 'string' && typeof r!.productId === 'string' && typeof r!.productName === 'string' &&
+        typeof r!.customerName === 'string' && typeof r!.comment === 'string' && typeof r!.date === 'string' &&
+        typeof r!.location === 'string' && typeof r!.rating === 'number' && Number.isFinite(r!.rating);
+    }
+  ));
+  const [wishlist, setWishlist] = useState<string[]>(() => readStoredArray<string>('nexus_customer_wishlist', [], (item) => typeof item === 'string'));
 
   // Current real-time floating push alert toast
   const [currentPushNotification, setCurrentPushNotification] = useState<NotificationEvent | null>(null);
