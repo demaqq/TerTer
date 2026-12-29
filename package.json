@@ -19,7 +19,7 @@
     "@tailwindcss/vite": "^4.3.5",
     "@types/d3-scale": "^4.0.9",
     "@vitejs/plugin-react": "^6.3.0",
-    "compression": "1.8.1",
+    "compression": "1.8.2",
     "cross-env": "^7.0.3",
     "d3-scale": "^4.0.3",
     "dotenv": "^17.2.3",
