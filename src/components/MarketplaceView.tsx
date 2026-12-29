@@ -2732,7 +2732,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   type="text"
                   required
                   placeholder={
-                    newType === 'lecture' ? 'e.g. Live Masterclass: High-Ticket Affiliate Scaling' :
+                    newType === 'lecture' ? 'e.g. Live Masterclass: Pricing Handmade Goods' :
                     newType === 'ticket' ? 'e.g. VIP Gala & Direct Selling Summit Pass' :
                     newType === 'music' ? 'e.g. Binaural Gamma Focus Audio Album' :
                     'e.g. Portable Solar USB Charger'

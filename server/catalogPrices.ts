@@ -19,7 +19,7 @@ export const CATALOG_PRICES: Readonly<Record<string, CatalogPriceEntry>> = {
   prod_leather_bag: { name: 'Addis Full-Grain Ethiopian Leather Laptop Briefcase (15.6")', productType: 'handmade', priceETB: 11800 },
   prod_purifier_m1: { name: 'AeroPure Silent HEPA Desk Air Purifier', productType: 'home', priceETB: 18900 },
   prod_superfood_m3: { name: 'ZenBio Organic Matcha & Mushroom Elixir', productType: 'wellness', priceETB: 6900 },
-  prod_video_01: { name: 'Affiliate Velocity: 1M+ Br/Mo Network Scaling Masterclass', productType: 'digital', priceETB: 12500 },
+  prod_video_01: { name: 'Digital Sales & Online Marketing Masterclass (12 modules)', productType: 'digital', priceETB: 12500 },
   prod_video_02: { name: 'Viral Motion Graphics & Social Media Creator Toolkit', productType: 'digital', priceETB: 8400 },
   prod_music_01: { name: 'Deep Focus: Binaural Waves & Ambient Lo-Fi Audio Pack', productType: 'digital', priceETB: 2800 },
   prod_ticket_01: { name: 'Addis Tech & Direct Trade Summit 2026 - Executive VIP Pass', productType: 'ticket', priceETB: 15000 },
