@@ -531,8 +531,8 @@ export default function App() {
       ...prev,
       name,
       email,
-      refCode: 'TER-' + name.substring(0, 4).toUpperCase() + '88',
-      refUrl: `https://terter.io/ref/TER-${name.substring(0, 4).toUpperCase()}88`,
+      // Keep the referral code the account sync assigned (the one stored in Firestore); a code
+      // made from the name didn't match it and could contain spaces or symbols.
       faydaPhotoUrl: undefined,
       hasSubmittedTinAndFayda: false,
       nonCompliancePenaltyActive: false,
