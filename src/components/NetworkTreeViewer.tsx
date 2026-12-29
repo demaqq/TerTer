@@ -197,7 +197,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
               className="px-3.5 py-2 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold text-xs rounded-xl shadow-md transition-all flex items-center gap-1.5"
             >
               <Plus className="w-4 h-4 stroke-[2.5]" />
-              <span>{lang === 'am' ? '+ አዲስ አባል ጨምር' : '+ Add Downline Promoter'}</span>
+              <span>{lang === 'am' ? 'አዲስ አባል ጨምር' : 'Add Downline Promoter'}</span>
             </button>
 
             {/* View Mode Switcher */}
@@ -467,7 +467,9 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
             if (members.length === 0 && tierFilter !== 'all') {
               return (
                 <div key={lvl} className="p-4 text-center text-xs text-slate-500 border rounded-xl">
-                  No promoters found in Tier {lvl}. Click "+ Add Downline Promoter" above to populate.
+                  {lang === 'am'
+                    ? `በደረጃ ${lvl} አባል የለም። ለመጨመር ከላይ ያለውን "አዲስ አባል ጨምር" ይጫኑ።`
+                    : `No promoters found in Tier ${lvl}. Click "Add Downline Promoter" above to populate.`}
                 </div>
               );
             }
