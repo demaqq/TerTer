@@ -223,7 +223,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
                 <span>{lang === 'am' ? 'ንቁ የችርቻሮ አጋሮች (ደረጃ 1):' : 'Active retail partners (Level 1):'}</span>
               </label>
               <span className="font-black font-mono text-sm text-indigo-500">
-                {directRecruits} {lang === 'am' ? 'አጋሮች' : 'partners'}
+                {directRecruits} {lang === 'am' ? 'አጋሮች' : directRecruits === 1 ? 'partner' : 'partners'}
               </span>
             </div>
             <input

@@ -253,7 +253,7 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span>{lang === 'am' ? 'ንቁ የችርቻሮ አጋሮች (ደረጃ 1):' : 'Active retail partners (Level 1):'}</span>
-                <span className="text-indigo-700 dark:text-indigo-400 font-mono text-sm font-black">{directRecruits} {lang === 'am' ? 'አጋሮች' : 'partners'}</span>
+                <span className="text-indigo-700 dark:text-indigo-400 font-mono text-sm font-black">{directRecruits} {lang === 'am' ? 'አጋሮች' : directRecruits === 1 ? 'partner' : 'partners'}</span>
               </div>
               <input
                 type="range"
