@@ -337,6 +337,8 @@ export interface CustomerOrder {
   courierPhone?: string;
   courierVehicle?: string;
   recommenderHandle?: string;
+  /** Rank whose commission tiers were paid on this order; refunds reverse the same tiers. */
+  commissionRank?: RankTier;
   disputeCase?: OrderDisputeCase;
   santimBreakdown?: {
     subtotalSantim: number;

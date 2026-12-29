@@ -597,6 +597,13 @@ export default function App() {
 
     const userDocRef = firestore.doc(firebase.db, 'users', user.uid);
     try {
+      // After verifying by email link the SDK knows, but the cached ID token (which the Firestore
+      // rules read) can say "unverified" for up to an hour and get every write rejected.
+      if (user.emailVerified) {
+        const { claims } = await user.getIdTokenResult();
+        if (claims.email_verified !== true) await user.getIdToken(true);
+        if (isCancelled?.()) return;
+      }
       const userSnap = await firestore.getDoc(userDocRef);
       const transactionSnap = await firestore.getDocs(firestore.collection(firebase.db, 'users', user.uid, 'transactions'));
       const payoutSnap = await firestore.getDocs(firestore.collection(firebase.db, 'users', user.uid, 'payouts'));
@@ -886,6 +893,7 @@ export default function App() {
 
   const handleAddNewProduct = async (newProd: ProductItem) => {
     setProducts(prev => [newProd, ...prev]);
+    let isPublished = false;
 
     // Persist to Firestore if user is authenticated with a verified email
     if (firebaseUser && firebaseUser.emailVerified) {
@@ -931,7 +939,6 @@ export default function App() {
             typeof newProd.sellerAvatar === 'string' && newProd.sellerAvatar.length > 0 && newProd.sellerAvatar.length <= 1000
               ? newProd.sellerAvatar
               : undefined,
-          sellerRank: newProd.sellerRank,
           imageUrl: safeImageUrl,
           images: safeImages,
           inStock: Math.min(1000000, Math.max(0, Math.floor(Number(newProd.inStock) || 0))),
@@ -951,7 +958,6 @@ export default function App() {
               : undefined,
           fulfillmentType: newProd.fulfillmentType,
           safetyCertified: typeof newProd.safetyCertified === 'boolean' ? newProd.safetyCertified : undefined,
-          isHarmfulScreened: typeof newProd.isHarmfulScreened === 'boolean' ? newProd.isHarmfulScreened : undefined,
           warrantyPeriod: newProd.warrantyPeriod ? newProd.warrantyPeriod.slice(0, 120) : undefined,
           city: safeCity || undefined,
           origin: newProd.origin ? newProd.origin.slice(0, 120) : undefined,
@@ -972,6 +978,7 @@ export default function App() {
           Object.entries(rawPayload).filter(([, value]) => value !== undefined)
         );
         await firestore.setDoc(firestore.doc(firebase.db, 'products', newProd.id), sanitizedPayload);
+        isPublished = true;
       } catch (err) {
         firebase.handleFirestoreError(err, firebase.OperationType.WRITE, `products/${newProd.id}`);
       }
@@ -982,8 +989,18 @@ export default function App() {
       id: createUniqueId('notif'),
       timestamp: 'Just now',
       type: 'commission_earned',
-      title: lang === 'am' ? '📦 አዲስ ምርት ታትሟል' : '📦 New Offering Published',
-      message: lang === 'am'
+      title: isPublished
+        ? (lang === 'am' ? '📦 አዲስ ምርት ታትሟል' : '📦 New Offering Published')
+        : (lang === 'am' ? '📦 ምርቱ በዚህ ገጽ ላይ ብቻ ተጨምሯል' : '📦 Offering added for this visit only'),
+      message: !isPublished
+        ? firebaseUser?.emailVerified
+          ? (lang === 'am'
+            ? `"${newProd.name}" መስመር ላይ አልተቀመጠም፤ ሌሎች ገዢዎች አያዩትም። እባክዎ እንደገና ይሞክሩ።`
+            : `"${newProd.name}" could not be saved online, so other shoppers can't see it. Please try adding it again.`)
+          : (lang === 'am'
+            ? `"${newProd.name}" ለእርስዎ ብቻ ይታያል። ለሁሉም ለማተም ይግቡና ኢሜይልዎን ያረጋግጡ።`
+            : `Only you can see "${newProd.name}". Sign in and verify your email to publish it for everyone.`)
+        : lang === 'am'
         ? `የእርስዎ ${newProd.productType} አገልግሎት "${newProd.name}" ለሽያጭ ቀርቧል።`
         : `Your ${newProd.productType} offering "${newProd.name}" was published into the catalog for multi-tier affiliate sales.`,
       read: false
@@ -1070,7 +1087,8 @@ export default function App() {
         productType: item.product.productType,
         price: item.product.price,
         pvPoints: item.product.pvPoints,
-        imageUrl: item.product.imageUrl,
+        // Uploaded photos are inline data; a few would exceed the request limit and the server ignores them.
+        imageUrl: item.product.imageUrl?.startsWith('data:') ? undefined : item.product.imageUrl,
       },
       quantity: item.quantity,
     }));

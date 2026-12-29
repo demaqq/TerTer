@@ -409,7 +409,9 @@ service cloud.firestore {
 
       // New listings must use a server-issued listing id (prod_<millis>_<8 hex>), so a seller
       // can't take over a built-in catalog id, and must start with no ratings, reviews, sales
-      // or verification badge: those are earned, never self-granted.
+      // or verification badge: those are earned, never self-granted. Rules can check the id's format
+      // but not who issued it, so they also refuse seller-written claims that only the server
+      // could vouch for (safety screening, rank).
       allow create: if isValidId(productId) &&
         productId.matches('^prod_[0-9]+_[0-9a-f]{8}$') &&
         isEmailVerified() &&
@@ -419,6 +421,8 @@ service cloud.firestore {
         incoming().reviewCount == 0 &&
         incoming().salesCount == 0 &&
         (!('verificationStatus' in incoming()) || incoming().verificationStatus == 'pending_review') &&
+        !('isHarmfulScreened' in incoming()) &&
+        !('sellerRank' in incoming()) &&
         (!('curatorBadge' in incoming()) || incoming().curatorBadge in ['Ter-Ter Demo Listing', 'Demo listing']) &&
         incoming().createdAt == request.time;
 

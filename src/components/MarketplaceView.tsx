@@ -46,6 +46,7 @@ import { localizeDeliveryOption, localizeEta, localizeSellerName } from '../util
 import { LOCAL_PRODUCT_IMAGE_BY_TYPE } from '../data/mockData';
 import { useCommerceConfig } from '../hooks/useCommerceConfig';
 import { ApiError, apiFetch } from '../utils/apiClient';
+import { calculateVoucherDiscountETB, type VoucherTerms } from '../../server/voucherMath';
 import { sanitizeSafeMediaUrl } from '../utils/guards';
 
 const ProductDetailModal = React.lazy(() =>
@@ -194,7 +195,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const [selectedSubcity, setSelectedSubcity] = useState('Bole (ቦሌ)');
   const [deliveryAddress] = useState('Cameroon St., House 402');
   const [voucherInput, setVoucherInput] = useState('');
-  const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; discountETB: number; label: string; minOrderETB: number } | null>(null);
+  const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; terms: VoucherTerms; label: string; minOrderETB: number } | null>(null);
   const [voucherMsg, setVoucherMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [deliveryFeeETB, setDeliveryFeeETB] = useState<number>(0);
   const [cartSplitPreview, setCartSplitPreview] = useState<{
@@ -561,7 +562,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
   const cartSubtotalETB = cartTotal;
   const hasPhysicalItems = cart.some(i => isPhysicalProductType(i.product.productType));
-  const voucherDiscountETB = appliedVoucher ? Math.min(appliedVoucher.discountETB, cartSubtotalETB) : 0;
+  // Recomputed from the voucher's terms, so it stays right when quantities change.
+  const voucherDiscountETB = appliedVoucher ? calculateVoucherDiscountETB(appliedVoucher.terms, cartSubtotalETB) : 0;
   const finalCartTotalETB = Math.max(0, cartSubtotalETB + deliveryFeeETB - voucherDiscountETB);
   // Matches the server: loyalty is earned on merchandise after discounts, excluding delivery.
   const customerLoyaltyPoints = Math.round(Math.max(0, cartSubtotalETB - voucherDiscountETB) * (commerceConfig.loyaltyRate || 0));
@@ -657,7 +659,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
     try {
       const result = await apiFetch<
-        | { valid: true; code: string; discountETB: number; minOrderETB: number; label: string }
+        | { valid: true; code: string; discountETB: number; terms: VoucherTerms; minOrderETB: number; label: string }
         | { valid: false; reason: 'invalid_code' | 'min_order_not_met'; minOrderETB?: number }
       >('/api/vouchers/validate', {
         method: 'POST',
@@ -667,13 +669,13 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       if (result.valid) {
         setAppliedVoucher({
           code: result.code,
-          discountETB: result.discountETB,
+          terms: result.terms,
           label: result.label,
           minOrderETB: result.minOrderETB,
         });
         setVoucherMsg({
           type: 'success',
-          text: lang === 'am' ? `Br ${result.discountETB} ቅናሽ ተተግብሯል!` : `Saved Br ${result.discountETB}!`
+          text: lang === 'am' ? 'ኩፖኑ ተተግብሯል!' : 'Voucher applied!'
         });
       } else if (result.reason === 'min_order_not_met' && typeof result.minOrderETB === 'number') {
         setVoucherMsg({

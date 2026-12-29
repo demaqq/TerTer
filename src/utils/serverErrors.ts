@@ -25,6 +25,10 @@ const AM: Record<string, string> = {
   'The request could not be processed.': 'ጥያቄው ሊስተናገድ አልቻለም።',
   'Too many requests. Please try again shortly.': 'በጣም ብዙ ጥያቄዎች ተልከዋል። እባክዎ ትንሽ ቆይተው ይሞክሩ።',
   'Unsupported payout gateway.': 'ይህ የክፍያ መንገድ አይደገፍም።',
+  'This voucher is no longer valid. Remove the voucher and try again.': 'ይህ ኩፖን ከእንግዲህ አይሰራም። ኩፖኑን አንስተው እንደገና ይሞክሩ።',
+  'Your order is below the minimum for this voucher. Remove the voucher and try again.': 'ትዕዛዝዎ ለዚህ ኩፖን ከሚያስፈልገው ዝቅተኛ መጠን በታች ነው። ኩፖኑን አንስተው እንደገና ይሞክሩ።',
+  'Choose how many units to refund, up to the number ordered.': 'የሚመለሰውን ብዛት ይምረጡ፤ ከታዘዘው ብዛት መብለጥ የለበትም።',
+  'Choose which item to refund.': 'የሚመለሰውን እቃ ይምረጡ።',
   'Voucher code is required.': 'የቅናሽ ኮድ ያስፈልጋል።',
 };
 

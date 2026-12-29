@@ -9,6 +9,7 @@ import {
   previewPartialRefundAndClawback,
   validatePromoVoucher,
 } from '../server/commerceEngine.ts';
+import { calculateVoucherDiscountETB } from '../server/voucherMath.ts';
 import { CATALOG_PRICES } from '../server/catalogPrices.ts';
 import { createApiRoutes, type ApiResponse } from '../server/apiRoutes.ts';
 import type { ResolvedPrice } from '../server/priceResolver.ts';
@@ -183,6 +184,47 @@ test('refunding every unit returns the full amount paid', () => {
   // One of two units → a positive partial refund, and the two halves never exceed the total.
   assert.ok(half.totalCustomerRefundSantim > 0 && half.totalCustomerRefundSantim < 190000);
   assert.ok(half.totalCustomerRefundSantim * 2 <= 190000 + 1);
+});
+
+test('a partial refund uses the returned item, its share of the discount, and the rank that was paid', () => {
+  const order: any = {
+    id: 'ORD-M', commissionRank: 'Bronze',
+    items: [
+      { productId: 'phone', name: 'Phone', productType: 'electronics', quantity: 1, priceETB: 8000 },
+      { productId: 'music', name: 'Music', productType: 'music', quantity: 2, priceETB: 1000 },
+    ],
+    subtotalETB: 10000, discountETB: 500, deliveryFeeETB: 0, totalETB: 9500, loyaltyPointsEarned: 760,
+  };
+  const phone = previewPartialRefundAndClawback({ order, unitsToRefund: 1, productId: 'phone' });
+  assert.equal(phone.totalCustomerRefundETB, 7600); // 8,000 less 80% of the 500 discount
+  assert.equal(phone.loyaltyPointsReversed, 608);
+  assert.equal(phone.commissionClawbackETB, 760); // Bronze was paid tier 1 (10%) only
+  const music = previewPartialRefundAndClawback({ order, unitsToRefund: 2, productId: 'music' });
+  assert.equal(phone.totalCustomerRefundETB + music.totalCustomerRefundETB, 9500);
+  assert.throws(() => previewPartialRefundAndClawback({ order, unitsToRefund: 1 }), /which item/);
+  for (const units of [0, -1, 1.5, 4, NaN]) {
+    assert.throws(() => previewPartialRefundAndClawback({ order, unitsToRefund: units, productId: 'music' }), /how many units/);
+  }
+  assert.throws(() => previewPartialRefundAndClawback({ order, unitsToRefund: 2, productId: 'phone' }), /how many units/);
+});
+
+test('checkout refuses a voucher it cannot honour instead of charging full price', async () => {
+  const api = makeApi();
+  const bad = await api('/api/marketplace/checkout', { cart: [line('prod_music_01')], voucherCode: 'NOPE' });
+  assert.equal(bad.status, 400);
+  assert.match(bad.body.error, /voucher is no longer valid/);
+});
+
+test('voucher terms give the cart the same discount as the server at any subtotal', () => {
+  for (const code of ['TER10', 'ADDIS50']) {
+    const applied = validatePromoVoucher(code, 7200);
+    assert.ok(applied.valid);
+    for (const subtotal of [1000, 2400, 4999.99, 7200, 58500]) {
+      const now = validatePromoVoucher(code, subtotal);
+      assert.ok(now.valid);
+      assert.equal(calculateVoucherDiscountETB(applied.terms, subtotal), now.discountETB, `${code} at ${subtotal}`);
+    }
+  }
 });
 
 // --- Data consistency ------------------------------------------------------------

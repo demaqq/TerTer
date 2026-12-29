@@ -10,8 +10,9 @@ import { CATALOG_PRICES } from './catalogPrices.ts';
  *
  * Lookup order:
  *   1. Built-in catalog (server/catalogPrices.ts)
- *   2. Listings this server screened via /api/marketplace/listings/validate
- *   3. The public Firestore `products` document (read through the REST API)
+ *   2. The public Firestore `products` document (read through the REST API)
+ *   3. For listings never published there, the price this server screened via
+ *      /api/marketplace/listings/validate
  */
 
 export interface ResolvedPrice {
@@ -26,6 +27,8 @@ const FIRESTORE_CACHE_TTL_MS = 5 * 60 * 1000;
 const FIRESTORE_TIMEOUT_MS = 4000;
 const MAX_ENTRIES = 5000;
 
+/** Listings that have been seen in Firestore; from then on Firestore alone decides. */
+const publishedListings = new Set<string>();
 const registeredListings = new Map<string, { entry: ResolvedPrice; expiresAt: number }>();
 const firestoreCache = new Map<string, { entry: ResolvedPrice | null; expiresAt: number }>();
 
@@ -125,14 +128,26 @@ export async function resolveProductPrice(productId: string): Promise<ResolvedPr
     return { id: productId, name: catalog.name, productType: catalog.productType, priceETB: catalog.priceETB };
   }
 
-  const registered = registeredListings.get(productId);
-  if (registered && registered.expiresAt > Date.now()) {
-    return registered.entry;
-  }
-
   // Seller listings always carry the server-issued id (prod_<millis>_<8 hex>), and the Firestore
   // rules only accept new listings with that id. Anything else can't be a real listing, so don't
   // spend a Firestore read (up to 100 per checkout request) looking it up.
   if (!/^prod_[0-9]{1,16}_[0-9a-f]{8}$/.test(productId)) return null;
-  return fetchFirestorePrice(productId);
+  const registered = registeredListings.get(productId);
+  const screened = registered && registered.expiresAt > Date.now() ? registered.entry : null;
+
+  // Firestore comes first: the seller may have changed the price or removed the listing since it
+  // was screened. The screened price covers listings that were never published (signed-out sellers).
+  let published: ResolvedPrice | null;
+  try {
+    published = await fetchFirestorePrice(productId);
+  } catch (err) {
+    if (screened && !publishedListings.has(productId)) return screened;
+    throw err;
+  }
+  if (published) {
+    if (publishedListings.size >= MAX_ENTRIES) publishedListings.clear();
+    publishedListings.add(productId);
+    return published;
+  }
+  return publishedListings.has(productId) ? null : screened;
 }

@@ -502,10 +502,11 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
     }
 
     const order = rawOrder as unknown as CustomerOrder;
-    const unitsToRefund = safeNumber(body.unitsToRefund, 1, 1000) ?? 1;
+    const unitsToRefund = typeof body.unitsToRefund === 'number' ? body.unitsToRefund : NaN;
+    const productId = safeString(body.productId, 128) || undefined;
     const reason = safeString(body.reason, 120);
     try {
-      return res.json(previewPartialRefundAndClawback({ order, unitsToRefund, reason }));
+      return res.json(previewPartialRefundAndClawback({ order, unitsToRefund, productId, reason }));
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Invalid refund preview payload.';
       return res.status(400).json({ error: message });

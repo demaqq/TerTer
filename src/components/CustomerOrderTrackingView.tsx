@@ -53,6 +53,8 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
   const [disputeNotes, setDisputeNotes] = useState('');
   const [isRefundSimOpen, setIsRefundSimOpen] = useState(false);
   const [refundUnits, setRefundUnits] = useState(1);
+  // Product being returned, or 'all' for the whole order.
+  const [refundItemId, setRefundItemId] = useState('all');
   const [refundPreview, setRefundPreview] = useState<RefundBreakdownSantim | null>(null);
   const [isLoadingRefund, setIsLoadingRefund] = useState(false);
   const [refundError, setRefundError] = useState<string | null>(null);
@@ -71,6 +73,7 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
     setRefundPreview(null);
     setRefundError(null);
     setRefundUnits(1);
+    setRefundItemId('all');
   }, [selectedOrder?.id]);
 
   const handleCopyId = async (id: string) => {
@@ -184,6 +187,8 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
     ? Math.max(1, selectedOrder.items.reduce((sum, i) => sum + Math.max(1, i.quantity), 0))
     : 1;
 
+  const refundItem = selectedOrder?.items.find(i => i.productId === refundItemId);
+
   const handleSimulateRefund = async () => {
     if (!selectedOrder) return;
     setIsLoadingRefund(true);
@@ -193,7 +198,8 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
         method: 'POST',
         body: JSON.stringify({
           order: selectedOrder,
-          unitsToRefund: refundUnits,
+          unitsToRefund: refundItem ? refundUnits : totalOrderUnits,
+          productId: refundItem?.productId,
           reason: selectedOrder.disputeCase?.reason || disputeReason,
         }),
       });
@@ -722,27 +728,38 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
                           <p className="text-[11px] text-slate-500">
                             {lang === 'am'
                               ? 'በሳንቲም ትክክለኛነት የተሰላ ከፊል ተመላሽ፣ የኩፖን ማስተካከያ እና የ7-ደረጃ ኮሚሽን መመለስ።'
-                              : 'Integer-santim pro-rata refund, coupon clawback, and 7-tier affiliate reversal preview.'}
+                              : 'Integer-santim pro-rata refund, coupon clawback, and commission reversal preview.'}
                           </p>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
-                          <label className="text-[11px] font-semibold text-slate-400">
-                            {lang === 'am' ? 'ክፍሎች:' : 'Units:'}
-                          </label>
+                        <div className="flex flex-wrap items-center gap-2 min-w-0">
                           <select
+                            aria-label={lang === 'am' ? 'የሚመለሰው እቃ' : 'What to refund'}
+                            value={refundItemId}
+                            onChange={(e) => { setRefundItemId(e.target.value); setRefundUnits(1); setRefundPreview(null); setRefundError(null); }}
+                            className={`min-w-0 max-w-[200px] rounded-lg border px-2 py-1 text-xs ${
+                              isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-slate-300 text-slate-900'
+                            }`}
+                          >
+                            <option value="all">{lang === 'am' ? 'ሙሉ ትዕዛዝ' : 'Whole order'}</option>
+                            {totalOrderUnits > 1 && selectedOrder.items.map(item => (
+                              <option key={item.productId} value={item.productId}>{item.name}</option>
+                            ))}
+                          </select>
+                          {refundItem && <select
+                            aria-label={lang === 'am' ? 'የሚመለሰው ብዛት' : 'Units to refund'}
                             value={refundUnits}
-                            onChange={(e) => setRefundUnits(Number(e.target.value))}
+                            onChange={(e) => { setRefundUnits(Number(e.target.value)); setRefundPreview(null); setRefundError(null); }}
                             className={`rounded-lg border px-2 py-1 text-xs font-mono ${
                               isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-slate-300 text-slate-900'
                             }`}
                           >
-                            {Array.from({ length: totalOrderUnits }, (_, i) => i + 1).map(n => (
+                            {Array.from({ length: refundItem.quantity }, (_, i) => i + 1).map(n => (
                               <option key={n} value={n}>
-                                {n} / {totalOrderUnits}
+                                {n} / {refundItem.quantity}
                               </option>
                             ))}
-                          </select>
+                          </select>}
                           <button
                             type="button"
                             onClick={handleSimulateRefund}
