@@ -136,7 +136,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           }`}
         >
           <Zap className="w-4 h-4 text-amber-600" />
-          <span>{lang === 'am' ? 'የገቢ ትንበያ ስሌት' : 'Revenue Projection Simulator'}</span>
+          <span>{lang === 'am' ? 'የኮሚሽን ክፍፍል ምሳሌ' : 'Commission split example'}</span>
         </button>
 
         <button
