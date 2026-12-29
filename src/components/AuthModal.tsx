@@ -10,7 +10,7 @@ import {
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { Language } from '../utils/translations';
 import { auth } from '../firebase';
-import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
+import { createUserWithEmailAndPassword, sendEmailVerification, sendPasswordResetEmail, signInWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { TerTerMarkSvg } from './BrandLogo';
 
 interface AuthModalProps {
@@ -96,6 +96,39 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } catch (e: unknown) {
       setAuthError(true);
       setAuthMsg(formatAuthError(e));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handlePasswordReset = async () => {
+    const targetEmail = email.trim();
+    if (!targetEmail) {
+      setAuthError(true);
+      setAuthMsg(lang === 'am' ? 'እባክዎ መጀመሪያ ኢሜይልዎን ያስገቡ።' : 'Enter your email address first.');
+      return;
+    }
+    setIsSubmitting(true);
+    setAuthError(false);
+    setAuthMsg(null);
+    try {
+      await sendPasswordResetEmail(auth, targetEmail);
+      setAuthMsg(lang === 'am'
+        ? 'ለዚህ ኢሜይል መለያ ካለ፣ የይለፍ ቃል መቀየሪያ አገናኝ ልከናል።'
+        : 'If an account exists for this email, we sent a link to reset your password.');
+    } catch (err: unknown) {
+      const code = typeof (err as { code?: unknown })?.code === 'string' ? (err as { code: string }).code : '';
+      if (code === 'auth/user-not-found') {
+        // Same answer as success, so the form doesn't reveal which emails have accounts.
+        setAuthMsg(lang === 'am'
+          ? 'ለዚህ ኢሜይል መለያ ካለ፣ የይለፍ ቃል መቀየሪያ አገናኝ ልከናል።'
+          : 'If an account exists for this email, we sent a link to reset your password.');
+      } else {
+        setAuthError(true);
+        setAuthMsg(code === 'auth/invalid-email'
+          ? (lang === 'am' ? 'የኢሜይል አድራሻው ትክክል አይደለም።' : 'That email address is not valid.')
+          : formatAuthError(err));
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -329,6 +362,16 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   isDark ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
                 }`}
               />
+              {tab === 'signin' && (
+                <button
+                  type="button"
+                  onClick={handlePasswordReset}
+                  disabled={isSubmitting}
+                  className="mt-1 min-h-[32px] text-[11px] font-semibold text-indigo-700 dark:text-indigo-400 hover:underline cursor-pointer disabled:opacity-60"
+                >
+                  {lang === 'am' ? 'የይለፍ ቃል ረሱ?' : 'Forgot password?'}
+                </button>
+              )}
             </div>
 
             {tab === 'signup' && (
