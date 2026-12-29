@@ -1782,7 +1782,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     {lang === 'am' ? 'የግዢ ጋሪና ፈጣን ክፍያ' : 'Cart & Instant Checkout'}
                   </h2>
                   <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
-                    {cartItemCount} {lang === 'am' ? 'እቃዎች ተመርጠዋል' : 'items selected'}
+                    {cartItemCount} {lang === 'am' ? 'እቃዎች ተመርጠዋል' : cartItemCount === 1 ? 'item selected' : 'items selected'}
                   </span>
                 </div>
               </div>
