@@ -1659,8 +1659,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   <div className="flex items-center justify-between gap-1.5 text-[10px] pt-0.5">
                     <div className="flex items-center gap-0.5 font-medium">
                       <Star className="w-3 h-3 fill-amber-600 text-amber-600" />
-                      <span className={isDark ? 'text-slate-200' : 'text-slate-800'}>{product.rating ?? 4.9}</span>
-                      <span className={`text-[9px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>({product.reviewCount ?? 24})</span>
+                      {product.reviewCount > 0 ? (
+                        <>
+                          <span className={isDark ? 'text-slate-200' : 'text-slate-800'}>{product.rating}</span>
+                          <span className={`text-[9px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>({product.reviewCount})</span>
+                        </>
+                      ) : (
+                        <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{lang === 'am' ? 'ገና ግምገማ የለም' : 'No reviews yet'}</span>
+                      )}
                     </div>
 
                     <div className={`hidden sm:flex items-center gap-1 text-[10px] truncate max-w-[58%] ${

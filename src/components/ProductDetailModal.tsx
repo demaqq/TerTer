@@ -260,11 +260,15 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 <div className="flex items-center gap-1.5 font-bold text-amber-600 dark:text-amber-500">
                   <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
                   <span>
-                    {product.rating ?? 4.9} ({product.reviewCount ?? 128} {lang === 'am' ? 'ምሳሌያዊ ግምገማዎች' : 'sample reviews'})
+                    {product.reviewCount > 0
+                      ? `${product.rating} (${product.reviewCount} ${lang === 'am' ? 'ምሳሌያዊ ግምገማዎች' : 'sample reviews'})`
+                      : (lang === 'am' ? 'ገና ግምገማ የለም' : 'No reviews yet')}
                   </span>
                 </div>
                 <span className={`font-mono text-[10px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                  {product.salesCount ?? 240}+ {lang === 'am' ? 'ምሳሌያዊ ሽያጮች' : 'sample sales'}
+                  {product.salesCount > 0
+                    ? `${product.salesCount}+ ${lang === 'am' ? 'ምሳሌያዊ ሽያጮች' : 'sample sales'}`
+                    : (lang === 'am' ? 'ገና ሽያጭ የለም' : 'No sales yet')}
                 </span>
               </div>
               <div className={`flex items-center gap-1.5 text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>

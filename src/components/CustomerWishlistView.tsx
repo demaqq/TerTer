@@ -133,10 +133,12 @@ export const CustomerWishlistView: React.FC<CustomerWishlistViewProps> = ({
                   <div className="p-2.5 sm:p-3 space-y-1">
                     <div className="flex items-center justify-between text-[10px] text-slate-400">
                       <span className="truncate">{product.category}</span>
-                      <div className="flex items-center gap-0.5 text-amber-500 font-bold shrink-0">
-                        <Star className="w-3 h-3 fill-amber-500" />
-                        <span>{product.rating || 4.9}</span>
-                      </div>
+                      {product.reviewCount > 0 && (
+                        <div className="flex items-center gap-0.5 text-amber-500 font-bold shrink-0">
+                          <Star className="w-3 h-3 fill-amber-500" />
+                          <span>{product.rating}</span>
+                        </div>
+                      )}
                     </div>
 
                     <h3 className="text-xs sm:text-[13px] font-bold text-slate-900 dark:text-white line-clamp-1 sm:line-clamp-2">
