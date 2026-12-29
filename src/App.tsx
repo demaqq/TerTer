@@ -694,6 +694,11 @@ export default function App() {
       }
     } catch (error) {
       firebase.handleFirestoreError(error, firebase.OperationType.GET, `users/${user.uid}`);
+      // Profile couldn't load (offline, slow network): show this member an empty account rather
+      // than leaving the guest demo profile (its balance, rank and team) on screen under their name.
+      if (!isCancelled?.()) {
+        setCurrentUser(prev => (prev.id === user.uid ? prev : withDemoWallet(createEmptyAffiliateUser(user))));
+      }
     }
   }, []);
 
