@@ -42,7 +42,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [fullName, setFullName] = useState('');
   const [sponsorCode, setSponsorCode] = useState('TER-ALEX77');
 
-  const [agreedToTerms, setAgreedToTerms] = useState(true);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [authMsg, setAuthMsg] = useState<string | null>(null);
   const [authError, setAuthError] = useState(false);
