@@ -920,9 +920,10 @@ export default function App() {
           imageUrl: safeImageUrl,
           images: safeImages,
           inStock: Math.min(1000000, Math.max(0, Math.floor(Number(newProd.inStock) || 0))),
-          rating: Math.min(5, Math.max(0, Number(newProd.rating) || 5)),
-          reviewCount: Math.min(10000000, Math.max(0, Math.floor(Number(newProd.reviewCount) || 0))),
-          salesCount: Math.min(10000000, Math.max(0, Math.floor(Number(newProd.salesCount) || 0))),
+          // A new listing starts unrated; Firestore rules reject self-granted ratings or sales.
+          rating: 0,
+          reviewCount: 0,
+          salesCount: 0,
           isP2P: Boolean(newProd.isP2P),
           deliveryOption: (newProd.deliveryOption || 'Addis Moto Express').slice(0, 80),
           freeDelivery: typeof newProd.freeDelivery === 'boolean' ? newProd.freeDelivery : undefined,
