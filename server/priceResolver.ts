@@ -130,6 +130,9 @@ export async function resolveProductPrice(productId: string): Promise<ResolvedPr
     return registered.entry;
   }
 
-  if (!/^[a-zA-Z0-9_-]{1,128}$/.test(productId)) return null;
+  // Seller listings always carry the server-issued id (prod_<millis>_<8 hex>), and the Firestore
+  // rules only accept new listings with that id. Anything else can't be a real listing, so don't
+  // spend a Firestore read (up to 100 per checkout request) looking it up.
+  if (!/^prod_[0-9]{1,16}_[0-9a-f]{8}$/.test(productId)) return null;
   return fetchFirestorePrice(productId);
 }
