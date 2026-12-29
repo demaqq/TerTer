@@ -59,9 +59,10 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
 }) => {
   useEscapeKey(isOpen, onClose);
   const t = translations[lang];
-  const [directRecruits, setDirectRecruits] = useState<number>(4);
-  const [duplicationFactor, setDuplicationFactor] = useState<number>(3);
-  const [monthlyVolumePerMember, setMonthlyVolumePerMember] = useState<number>(5000);
+  // Same small, ordinary starting example as the dashboard calculator.
+  const [directRecruits, setDirectRecruits] = useState<number>(1);
+  const [duplicationFactor, setDuplicationFactor] = useState<number>(2);
+  const [monthlyVolumePerMember, setMonthlyVolumePerMember] = useState<number>(2500);
   const [presetKey, setPresetKey] = useState<ScenarioPresetKey | undefined>('halving');
   const [customRatesPercent, setCustomRatesPercent] = useState<number[] | undefined>(undefined);
   const [scenario, setScenario] = useState<UnilevelScenarioResult>(DEFAULT_SCENARIO);
@@ -172,11 +173,11 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
                 {scenario.sellerNetMarginPercent.toFixed(1)}% {t.sellerShareTitle}
               </div>
               <div 
-                className="bg-purple-600 h-full flex items-center justify-center transition-all text-white" 
+                className="bg-purple-600 h-full flex items-center justify-center transition-all text-white overflow-hidden whitespace-nowrap" 
                 style={{ width: `${scenario.totalUplinePoolPercent}%` }} 
                 title="7-Level Upline Pool"
               >
-                {scenario.totalUplinePoolPercent.toFixed(1)}% {t.affiliatePool}
+                <span className="truncate px-1">{scenario.totalUplinePoolPercent.toFixed(1)}%<span className="hidden sm:inline"> {t.affiliatePool}</span></span>
               </div>
               <div 
                 className="bg-amber-600 h-full flex items-center justify-center transition-all text-white" 
