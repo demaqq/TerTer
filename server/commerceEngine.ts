@@ -717,8 +717,9 @@ export function validateAndScreenListing(input: {
   if (!input.safetyCertified) {
     return { valid: false as const, error: 'Safety certification confirmation is required.' };
   }
-  if (!Number.isFinite(input.priceETB) || input.priceETB < 1 || input.priceETB > 100_000_000) {
-    return { valid: false as const, error: 'Price must be between 1 Br and 100,000,000 Br.' };
+  // Same ceiling as the Firestore rules for products, so a screened listing can always be saved.
+  if (!Number.isFinite(input.priceETB) || input.priceETB < 1 || input.priceETB > 10_000_000) {
+    return { valid: false as const, error: 'Price must be between 1 Br and 10,000,000 Br.' };
   }
   if (!Number.isFinite(input.inStock) || input.inStock < 0 || input.inStock > 1_000_000) {
     return { valid: false as const, error: 'Inventory quantity is out of range.' };

@@ -19,7 +19,7 @@ const AM: Record<string, string> = {
   'One of the items in your cart is no longer available. Please remove it and try again.': 'በጋሪዎ ውስጥ ካሉት እቃዎች አንዱ አሁን አይገኝም። እባክዎ አስወግደው እንደገና ይሞክሩ።',
   'Payout amount must be between 1 Br and 50,000,000 Br.': 'የክፍያ መጠኑ ከ1 እስከ 50,000,000 ብር መሆን አለበት።',
   'Phone number must be a valid Ethiopian mobile number (e.g. +251 91 123 4567 or 0911234567).': 'ስልክ ቁጥሩ ትክክለኛ የኢትዮጵያ ሞባይል ቁጥር መሆን አለበት (ምሳሌ: +251 91 123 4567 ወይም 0911234567)።',
-  'Price must be between 1 Br and 100,000,000 Br.': 'ዋጋው ከ1 እስከ 100,000,000 ብር መሆን አለበት።',
+  'Price must be between 1 Br and 10,000,000 Br.': 'ዋጋው ከ1 እስከ 10,000,000 ብር መሆን አለበት።',
   'Safety certification confirmation is required.': 'የደህንነት ማረጋገጫ ያስፈልጋል።',
   'Too many requests. Please try again shortly.': 'በጣም ብዙ ጥያቄዎች ተልከዋል። እባክዎ ትንሽ ቆይተው ይሞክሩ።',
   'Unsupported payout gateway.': 'ይህ የክፍያ መንገድ አይደገፍም።',
