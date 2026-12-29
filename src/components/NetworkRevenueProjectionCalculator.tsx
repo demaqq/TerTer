@@ -62,10 +62,12 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
 }) => {
   const t = translations[lang];
 
-  const [directRecruits, setDirectRecruits] = useState<number>(5);
-  const [duplicationFactor, setDuplicationFactor] = useState<number>(3);
-  const [monthlyVolumePerMemberETB, setMonthlyVolumePerMemberETB] = useState<number>(20000);
-  const [personalRetailSalesETB, setPersonalRetailSalesETB] = useState<number>(35000);
+  // Start from a small, ordinary example (one active partner, no growth, low sales) rather than a
+  // large team, so the first number people see isn't read as what they can expect to earn.
+  const [directRecruits, setDirectRecruits] = useState<number>(1);
+  const [duplicationFactor, setDuplicationFactor] = useState<number>(1);
+  const [monthlyVolumePerMemberETB, setMonthlyVolumePerMemberETB] = useState<number>(2500);
+  const [personalRetailSalesETB, setPersonalRetailSalesETB] = useState<number>(5000);
   const [illustrativeWithholdingRate, setIllustrativeWithholdingRate] = useState<number>(0);
 
   const [projectionData, setProjectionData] = useState<NetworkProjectionResult>({
@@ -250,7 +252,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
                 <span>{lang === 'am' ? 'የንቁ አጋሮች የእድገት ግምት (ደረጃ 2-7):' : 'Assumed active-partner growth (Levels 2-7):'}</span>
               </label>
               <span className="font-black font-mono text-sm text-purple-600 dark:text-purple-400">
-                {duplicationFactor.toFixed(1)}x {lang === 'am' ? 'ማባዣ' : 'Replication'}
+                {duplicationFactor.toFixed(1)}x {lang === 'am' ? 'እድገት' : 'growth'}
               </span>
             </div>
             <input
