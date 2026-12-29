@@ -21,6 +21,8 @@ const AM: Record<string, string> = {
   'Phone number must be a valid Ethiopian mobile number (e.g. +251 91 123 4567 or 0911234567).': 'ስልክ ቁጥሩ ትክክለኛ የኢትዮጵያ ሞባይል ቁጥር መሆን አለበት (ምሳሌ: +251 91 123 4567 ወይም 0911234567)።',
   'Price must be between 1 Br and 10,000,000 Br.': 'ዋጋው ከ1 እስከ 10,000,000 ብር መሆን አለበት።',
   'Safety certification confirmation is required.': 'የደህንነት ማረጋገጫ ያስፈልጋል።',
+  'Something went wrong on our side. Please try again.': 'በእኛ በኩል ችግር ተፈጥሯል። እባክዎ እንደገና ይሞክሩ።',
+  'The request could not be processed.': 'ጥያቄው ሊስተናገድ አልቻለም።',
   'Too many requests. Please try again shortly.': 'በጣም ብዙ ጥያቄዎች ተልከዋል። እባክዎ ትንሽ ቆይተው ይሞክሩ።',
   'Unsupported payout gateway.': 'ይህ የክፍያ መንገድ አይደገፍም።',
   'Voucher code is required.': 'የቅናሽ ኮድ ያስፈልጋል።',
