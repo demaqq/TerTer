@@ -161,7 +161,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className={`text-lg sm:text-xl font-bold font-display ${isDark ? 'text-white' : 'text-slate-900'}`}>
-                {lang === 'am' ? 'የአውታረ መረብ እድገትና የገቢ ትንበያ ስሌት' : 'Network Growth & Revenue Projection Calculator'}
+                {lang === 'am' ? 'የኮሚሽን ክፍፍል ምሳሌ ማስያ' : 'Commission split example calculator'}
               </h2>
               <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border font-mono ${rankBadgeColor}`}>
                 ★ {getRankTranslation(projectionData.projectedRank, lang)}
@@ -169,8 +169,8 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
             </div>
             <p className={`text-xs mt-0.5 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
               {lang === 'am'
-                ? 'የቀጥታ አባላትን ብዛት፣ የወራጅ መረብ ማባዣን (Duplication) እና ወርሃዊ የሽያጭ መጠን በመቀያየር የሚጠበቀውን ወርሃዊና ዓመታዊ ገቢ ያስሉ'
-                : 'Simulate potential affiliate earnings and director dividends based on frontline recruitment and downline replication.'}
+                ? 'ምሳሌ ብቻ፦ የ7 ደረጃ ክፍፍሉ የታሰበ የችርቻሮ ሽያጭን እንዴት እንደሚከፋፍል ያሳያል። የገቢ ትንበያ ወይም ቃል ኪዳን አይደለም። ኮሚሽን የሚገኘው ከእውነተኛ የችርቻሮ ሽያጭ ብቻ ሲሆን አብዛኞቹ ተሳታፊዎች ትንሽ ወይም ምንም አያገኙም።'
+                : 'Example only: shows how the 7-level split would divide assumed retail sales. It is not a forecast or a promise of income. Commission comes only from real retail sales, and most participants earn little or nothing.'}
             </p>
           </div>
         </div>
@@ -247,7 +247,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
             <div className="flex justify-between items-center text-xs">
               <label className={`font-bold flex items-center gap-1.5 ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                 <Layers className="w-4 h-4 text-purple-500" />
-                <span>{lang === 'am' ? 'የወራጅ ማባዣ ምጣኔ:' : 'Downline Duplication Factor (T2–T7):'}</span>
+                <span>{lang === 'am' ? 'የንቁ አጋሮች የእድገት ግምት (ደረጃ 2-7):' : 'Assumed active-partner growth (Levels 2-7):'}</span>
               </label>
               <span className="font-black font-mono text-sm text-purple-600 dark:text-purple-400">
                 {duplicationFactor.toFixed(1)}x {lang === 'am' ? 'ማባዣ' : 'Replication'}
@@ -264,9 +264,9 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
               className={`w-full accent-purple-500 cursor-pointer h-2 rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}
             />
             <div className={`flex justify-between text-[10px] font-mono ${isDark ? 'text-slate-500' : 'text-slate-600'}`}>
-              <span>1.0x (Linear)</span>
-              <span>3.0x (Standard)</span>
-              <span>5.0x (Exponential)</span>
+              <span>1.0x</span>
+              <span>3.0x</span>
+              <span>5.0x</span>
             </div>
           </div>
 
@@ -371,7 +371,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-indigo-500/20">
               <div>
                 <span className="text-xs uppercase font-bold text-indigo-600 dark:text-indigo-400 tracking-wider">
-                  {lang === 'am' ? 'የሚጠበቅ ወርሃዊ የተጣራ ገቢ' : 'Projected Monthly Net Take-Home'}
+                  {lang === 'am' ? 'የወር ምሳሌ ድምር (ትንበያ አይደለም)' : 'Example monthly total (not a forecast)'}
                 </span>
                 <div className={`text-3xl sm:text-4xl font-black font-mono tabular-nums mt-1 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                   {displayMoney(projectionData.netTakeHomeMonthlyETB)}
@@ -380,7 +380,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
 
               <div className="text-left sm:text-right">
                 <span className="text-xs uppercase font-bold text-slate-500 tracking-wider">
-                  {lang === 'am' ? 'ዓመታዊ የተጣራ ትንበያ' : 'Annualized Projected Net'}
+                  {lang === 'am' ? 'የ12 ወር ምሳሌ ድምር' : 'Example 12-month total'}
                 </span>
                 <div className="text-xl sm:text-2xl font-black text-indigo-600 dark:text-indigo-400 font-mono tabular-nums mt-1">
                   {displayMoney(projectionData.netTakeHomeAnnualETB)}
@@ -390,13 +390,13 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
 
             <div className="grid grid-cols-3 gap-2 pt-3 text-xs font-mono">
               <div className={`p-2.5 rounded-xl border ${isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-white border-slate-200'}`}>
-                <span className="text-[10px] text-slate-500 block font-sans">Total Team Size:</span>
+                <span className="text-[10px] text-slate-500 block font-sans">{lang === 'am' ? 'የቡድን መጠን (ምሳሌ):' : 'Example team size:'}</span>
                 <span className="text-base font-extrabold text-indigo-600 dark:text-indigo-400">{projectionData.totalTeamMembers.toLocaleString()}</span>
-                <span className="text-[10px] text-slate-500 font-sans block">Across 7 Tiers</span>
+                <span className="text-[10px] text-slate-500 font-sans block">{lang === 'am' ? 'በ7 ደረጃዎች' : 'Across 7 levels'}</span>
               </div>
 
               <div className={`p-2.5 rounded-xl border ${isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-white border-slate-200'}`}>
-                <span className="text-[10px] text-slate-500 block font-sans">Team Monthly GV:</span>
+                <span className="text-[10px] text-slate-500 block font-sans">{lang === 'am' ? 'የቡድን ወርሃዊ ሽያጭ (GV):' : 'Team monthly GV:'}</span>
                 <span className="text-base font-extrabold text-purple-600 dark:text-purple-400">{displayMoneyShort(projectionData.totalTeamVolumeETB)}</span>
                 <span className="text-[10px] text-slate-500 font-sans block">{lang === 'am' ? 'የቡድን ሽያጭ (በብር)' : 'Team GV in Birr'}</span>
               </div>
@@ -418,11 +418,11 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 text-indigo-500" />
                 <span className={`text-xs font-bold ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
-                  {lang === 'am' ? 'የ7-ደረጃዎች ዝርዝር የገቢ ስሌት' : '7-Level Unilevel Payout Breakdown'}
+                  {lang === 'am' ? 'የ7 ደረጃ ክፍፍል ምሳሌ' : '7-level split example'}
                 </span>
               </div>
               <span className="text-[10px] text-slate-500 font-mono">
-                Platform Protocol Fee: {projectionData.platformFeePercent}%
+                {lang === 'am' ? 'የመድረክ ክፍያ' : 'Platform fee'}: {projectionData.platformFeePercent}%
               </span>
             </div>
 
@@ -432,20 +432,20 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
                   isDark ? 'bg-slate-900/50 text-slate-400 border-slate-800' : 'bg-slate-100 text-slate-600 border-slate-200'
                 }`}>
                   <tr>
-                    <th className="p-2.5">Level</th>
-                    <th className="p-2.5">Split %</th>
-                    <th className="p-2.5">Members</th>
-                    <th className="p-2.5">Tier Volume</th>
-                    <th className="p-2.5 text-right">Projected Commission</th>
+                    <th className="p-2.5">{lang === 'am' ? 'ደረጃ' : 'Level'}</th>
+                    <th className="p-2.5">{lang === 'am' ? 'ድርሻ %' : 'Split %'}</th>
+                    <th className="p-2.5">{lang === 'am' ? 'አባላት' : 'Members'}</th>
+                    <th className="p-2.5">{lang === 'am' ? 'የደረጃ ሽያጭ' : 'Level volume'}</th>
+                    <th className="p-2.5 text-right">{lang === 'am' ? 'የምሳሌ ኮሚሽን' : 'Example commission'}</th>
                   </tr>
                 </thead>
                 <tbody className={`divide-y text-[11px] ${
                   isDark ? 'divide-slate-800/60 text-slate-300' : 'divide-slate-100 text-slate-700'
                 }`}>
                   <tr className={isDark ? 'bg-indigo-950/20' : 'bg-indigo-50/50'}>
-                    <td className="p-2.5 font-bold text-indigo-500 font-sans">Personal Store</td>
+                    <td className="p-2.5 font-bold text-indigo-500 font-sans">{lang === 'am' ? 'የግል ሱቅ' : 'Personal store'}</td>
                     <td className="p-2.5 text-indigo-500 font-bold">{projectionData.sellerProceedsPercent}%</td>
-                    <td className="p-2.5 font-sans">You (Creator)</td>
+                    <td className="p-2.5 font-sans">{lang === 'am' ? 'እርስዎ' : 'You'}</td>
                     <td className="p-2.5">{displayMoney(personalRetailSalesETB)}</td>
                     <td className="p-2.5 text-right text-indigo-500 font-bold">{displayMoney(projectionData.personalRetailProceedsETB)}</td>
                   </tr>
@@ -457,7 +457,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
                           row.tier === 1 ? 'bg-indigo-500' :
                           row.tier <= 3 ? 'bg-purple-500' : 'bg-slate-500'
                         }`} />
-                        Tier {row.tier}
+                        {lang === 'am' ? 'ደረጃ' : 'Level'} {row.tier}
                       </td>
                       <td className="p-2.5 font-bold text-indigo-400">{row.ratePercent}%</td>
                       <td className="p-2.5">{row.memberCount.toLocaleString()}</td>
@@ -472,7 +472,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
             <div className={`p-2.5 border-t flex items-center justify-between text-xs font-bold ${
               isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-slate-50 border-slate-200 text-slate-900'
             }`}>
-              <span className="font-sans">{lang === 'am' ? 'ጠቅላላ ወርሃዊ አቅም:' : 'Gross total monthly potential:'}</span>
+              <span className="font-sans">{lang === 'am' ? 'የወር ምሳሌ ድምር (ከተቀናሽ በፊት):' : 'Example monthly total (before withholding):'}</span>
               <span className="text-indigo-500 font-mono text-sm">{displayMoney(projectionData.grossMonthlyIncomeETB)}</span>
             </div>
           </div>
