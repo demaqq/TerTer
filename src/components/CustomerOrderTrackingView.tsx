@@ -19,6 +19,7 @@ import { localizeRelativeTime } from '../utils/relativeTime';
 import { copyText } from '../utils/clipboard';
 import { apiFetch } from '../utils/apiClient';
 import { createUniqueId } from '../utils/guards';
+import { SUPPORT_TELEGRAM_URL } from '../utils/support';
 
 
 interface CustomerOrderTrackingViewProps {
@@ -497,15 +498,17 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
                     </div>
 
                     <div className="pt-2 flex items-center gap-2">
-                      <a
-                        href="https://t.me/terter_ethiopia_support"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="px-3 py-1.5 rounded-xl bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        <span>{lang === 'am' ? 'የቴሌግራም ድጋፍ (ምሳሌ)' : 'Telegram Support Concierge'}</span>
-                      </a>
+                      {SUPPORT_TELEGRAM_URL && (
+                        <a
+                          href={SUPPORT_TELEGRAM_URL}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3 py-1.5 rounded-xl bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/20 text-xs font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>{lang === 'am' ? 'የቴሌግራም ድጋፍ (ምሳሌ)' : 'Telegram Support Concierge'}</span>
+                        </a>
+                      )}
                     </div>
                   </div>
 
@@ -555,7 +558,7 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
                     )}
 
                     <div className="flex justify-between text-sm font-black pt-2 border-t border-slate-200 dark:border-slate-800">
-                      <span className="text-slate-900 dark:text-white">{lang === 'am' ? 'ጠቅላላ የተከፈለ' : 'Total Paid'}:</span>
+                      <span className="text-slate-900 dark:text-white">{lang === 'am' ? 'የትዕዛዝ ድምር (አልተከፈለም፤ ሙከራ)' : 'Order total (demo, not paid)'}:</span>
                       <span className="font-mono text-indigo-600 dark:text-indigo-400">
                         Br {selectedOrder.totalETB.toLocaleString()}
                       </span>

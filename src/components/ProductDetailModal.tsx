@@ -21,6 +21,7 @@ import { Language, translations } from '../utils/translations';
 import { localizeDeliveryOption, localizeSellerName } from '../utils/displayText';
 import { copyText } from '../utils/clipboard';
 import { apiFetch } from '../utils/apiClient';
+import { SUPPORT_TELEGRAM_URL } from '../utils/support';
 
 interface ProductPricingPreview {
   priceETB: number;
@@ -471,20 +472,24 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     </div>
                   </div>
 
+                  {SUPPORT_TELEGRAM_URL && (
                   <div className="pt-2 border-t border-slate-300 dark:border-slate-800 flex items-center justify-between">
                     <span className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                       {lang === 'am' ? 'ጥያቄ አለዎት?' : 'Have a question before buying?'}
                     </span>
-                    <a
-                      href="https://t.me/terter_ethiopia_support"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-400 hover:underline"
-                    >
-                      <MessageCircle className="w-3 h-3" />
-                      <span>{lang === 'am' ? 'በቴሌግራም ያውሩ' : 'Chat on Telegram'}</span>
-                    </a>
+                    {(
+                      <a
+                        href={SUPPORT_TELEGRAM_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-400 hover:underline"
+                      >
+                        <MessageCircle className="w-3 h-3" />
+                        <span>{lang === 'am' ? 'በቴሌግራም ያውሩ' : 'Chat on Telegram'}</span>
+                      </a>
+                    )}
                   </div>
+                  )}
                 </div>
               ) : (
                 /* 7-Level Affiliate Reward Breakdown Preview (Partner Mode) */
