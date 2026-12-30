@@ -717,8 +717,9 @@ export function validateAndScreenListing(input: {
   if (!input.safetyCertified) {
     return { valid: false as const, error: 'Safety certification confirmation is required.' };
   }
-  if (!Number.isFinite(input.priceETB) || input.priceETB < 1 || input.priceETB > 100_000_000) {
-    return { valid: false as const, error: 'Price must be between 1 Br and 100,000,000 Br.' };
+  // Same ceiling as the Firestore rules for products, so a screened listing can always be saved.
+  if (!Number.isFinite(input.priceETB) || input.priceETB < 1 || input.priceETB > 10_000_000) {
+    return { valid: false as const, error: 'Price must be between 1 Br and 10,000,000 Br.' };
   }
   if (!Number.isFinite(input.inStock) || input.inStock < 0 || input.inStock > 1_000_000) {
     return { valid: false as const, error: 'Inventory quantity is out of range.' };
@@ -976,14 +977,20 @@ export function processServerCheckout(params: {
     totalSantim,
   };
 
-  const orderItems: CustomerOrderItem[] = params.cart.map(i => ({
-    productId: (i.product.id || 'item').slice(0, 128),
-    name: (i.product.name || 'Marketplace Item').slice(0, 200),
-    productType: (i.product.productType || 'physical') as ProductType,
-    quantity: i.quantity,
-    priceETB: Number(i.product.price.toFixed(2)),
-    imageUrl: sanitizeMediaUrl(i.product.imageUrl),
-  }));
+  const orderItems: CustomerOrderItem[] = params.cart.map(i => {
+    // Inline photos (data: URLs, up to ~500 kB each) are not echoed back: the receipt is
+    // kept in the idempotency cache and in the buyer's localStorage, and large inline
+    // images there let anyone fill server memory or the buyer's storage quota.
+    const imageUrl = sanitizeMediaUrl(i.product.imageUrl);
+    return {
+      productId: (i.product.id || 'item').slice(0, 128),
+      name: (i.product.name || 'Marketplace Item').slice(0, 200),
+      productType: (i.product.productType || 'physical') as ProductType,
+      quantity: i.quantity,
+      priceETB: Number(i.product.price.toFixed(2)),
+      imageUrl: imageUrl && !imageUrl.startsWith('data:') ? imageUrl : undefined,
+    };
+  });
 
   const order: CustomerOrder = {
     id: orderId,

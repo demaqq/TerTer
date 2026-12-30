@@ -135,6 +135,19 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'API route not found.' });
 });
 
+// Unexpected errors in an API handler answer in JSON (the app shows `error`) instead of
+// Express's default HTML page, and never send a stack trace to the browser.
+app.use('/api', (err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (res.headersSent) return next(err);
+  const status = (err as { status?: unknown } | null)?.status;
+  if (typeof status === 'number' && status >= 400 && status < 500) {
+    // e.g. a body over the 1 MB limit (413)
+    return res.status(status).json({ error: 'The request could not be processed.' });
+  }
+  console.error('Unhandled API error:', err);
+  res.status(500).json({ error: 'Something went wrong on our side. Please try again.' });
+});
+
 // Vite / Static files setup
 async function startServer() {
   if (process.env.NODE_ENV !== 'production') {

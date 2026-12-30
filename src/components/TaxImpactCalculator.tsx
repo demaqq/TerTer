@@ -291,7 +291,7 @@ export const TaxImpactCalculator: React.FC<TaxImpactCalculatorProps> = ({
               <span className="text-base font-black text-amber-600 dark:text-amber-500 font-mono mt-0.5 block">
                 -{scenario.whtTaxETB.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ETB
               </span>
-              <span className="text-[10px] text-slate-500 font-mono">Not actually withheld</span>
+              <span className="text-[10px] text-slate-500 font-mono">{lang === 'am' ? 'በእውነት አልተቀነሰም' : 'Not actually withheld'}</span>
             </div>
 
             <div className={`p-3.5 rounded-xl border ${isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-200'}`}>
@@ -301,7 +301,7 @@ export const TaxImpactCalculator: React.FC<TaxImpactCalculatorProps> = ({
               <span className="text-base font-black text-indigo-600 dark:text-indigo-500 font-mono mt-0.5 block">
                 {scenario.differenceBetweenExamplesETB.toLocaleString(undefined, { maximumFractionDigits: 0 })} ETB
               </span>
-              <span className="text-[10px] text-slate-500 font-mono">Example rates only</span>
+              <span className="text-[10px] text-slate-500 font-mono">{lang === 'am' ? 'የምሳሌ መጠኖች ብቻ' : 'Example rates only'}</span>
             </div>
           </div>
 

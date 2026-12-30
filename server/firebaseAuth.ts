@@ -157,9 +157,11 @@ export async function attachOptionalFirebaseAuth(
 
   try {
     req.authUser = await verifyFirebaseIdToken(match[1].trim());
-    return next();
-  } catch (err) {
-    const message = err instanceof Error ? err.message : 'Unauthorized request.';
-    return res.status(401).json({ error: message });
+  } catch {
+    // Sign-in is optional on most routes: a token that can't be verified (expired, or Google's
+    // signing certificates briefly unreachable) is treated like no token. Routes that need a
+    // signed-in user still answer 401 themselves; public ones (checkout, calculators) keep working.
+    req.authUser = null;
   }
+  return next();
 }

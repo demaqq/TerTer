@@ -381,6 +381,7 @@ export const CustomerReviewsView: React.FC<CustomerReviewsViewProps> = ({
                     value={reviewerName}
                     onChange={(e) => setReviewerName(e.target.value)}
                     placeholder={lang === 'am' ? 'ለምሳሌ፡ ዳዊት አ.' : 'e.g. Dawit A.'}
+                    maxLength={80}
                     className={`w-full p-2.5 rounded-xl border text-xs focus:outline-none focus:border-indigo-500 ${
                       isDark ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
                     }`}
@@ -395,6 +396,7 @@ export const CustomerReviewsView: React.FC<CustomerReviewsViewProps> = ({
                     value={reviewerLocation}
                     onChange={(e) => setReviewerLocation(e.target.value)}
                     placeholder="e.g. Bole, Addis Ababa"
+                    maxLength={80}
                     className={`w-full p-2.5 rounded-xl border text-xs focus:outline-none focus:border-indigo-500 ${
                       isDark ? 'bg-slate-950 border-slate-800 text-white' : 'bg-slate-50 border-slate-300 text-slate-900'
                     }`}
@@ -430,6 +432,7 @@ export const CustomerReviewsView: React.FC<CustomerReviewsViewProps> = ({
                 <textarea
                   required
                   rows={3}
+                  maxLength={2000}
                   value={newComment}
                   onChange={(e) => setNewComment(e.target.value)}
                   placeholder={lang === 'am' ? 'ስለ ምርቱ ጥራት ወይም ተሞክሮ አስተያየትዎን ይጻፉ...' : 'Share details on product quality or demo experience...'}

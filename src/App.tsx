@@ -346,8 +346,18 @@ export default function App() {
         : [],
     }));
   });
-  const [customerReviews, setCustomerReviews] = useState<CustomerReview[]>(() => readStoredArray('nexus_customer_reviews', INITIAL_CUSTOMER_REVIEWS));
-  const [wishlist, setWishlist] = useState<string[]>(() => readStoredArray('nexus_customer_wishlist', []));
+  const [customerReviews, setCustomerReviews] = useState<CustomerReview[]>(() => readStoredArray<CustomerReview>(
+    'nexus_customer_reviews',
+    INITIAL_CUSTOMER_REVIEWS,
+    (item) => {
+      const r = item as Partial<CustomerReview> | null;
+      return Boolean(r) && typeof r === 'object' &&
+        typeof r!.id === 'string' && typeof r!.productId === 'string' && typeof r!.productName === 'string' &&
+        typeof r!.customerName === 'string' && typeof r!.comment === 'string' && typeof r!.date === 'string' &&
+        typeof r!.location === 'string' && typeof r!.rating === 'number' && Number.isFinite(r!.rating);
+    }
+  ));
+  const [wishlist, setWishlist] = useState<string[]>(() => readStoredArray<string>('nexus_customer_wishlist', [], (item) => typeof item === 'string'));
 
   // Current real-time floating push alert toast
   const [currentPushNotification, setCurrentPushNotification] = useState<NotificationEvent | null>(null);
@@ -531,8 +541,8 @@ export default function App() {
       ...prev,
       name,
       email,
-      refCode: 'TER-' + name.substring(0, 4).toUpperCase() + '88',
-      refUrl: `https://terter.io/ref/TER-${name.substring(0, 4).toUpperCase()}88`,
+      // Keep the referral code the account sync assigned (the one stored in Firestore); a code
+      // made from the name didn't match it and could contain spaces or symbols.
       faydaPhotoUrl: undefined,
       hasSubmittedTinAndFayda: false,
       nonCompliancePenaltyActive: false,
@@ -694,6 +704,11 @@ export default function App() {
       }
     } catch (error) {
       firebase.handleFirestoreError(error, firebase.OperationType.GET, `users/${user.uid}`);
+      // Profile couldn't load (offline, slow network): show this member an empty account rather
+      // than leaving the guest demo profile (its balance, rank and team) on screen under their name.
+      if (!isCancelled?.()) {
+        setCurrentUser(prev => (prev.id === user.uid ? prev : withDemoWallet(createEmptyAffiliateUser(user))));
+      }
     }
   }, []);
 
@@ -920,9 +935,10 @@ export default function App() {
           imageUrl: safeImageUrl,
           images: safeImages,
           inStock: Math.min(1000000, Math.max(0, Math.floor(Number(newProd.inStock) || 0))),
-          rating: Math.min(5, Math.max(0, Number(newProd.rating) || 5)),
-          reviewCount: Math.min(10000000, Math.max(0, Math.floor(Number(newProd.reviewCount) || 0))),
-          salesCount: Math.min(10000000, Math.max(0, Math.floor(Number(newProd.salesCount) || 0))),
+          // A new listing starts unrated; Firestore rules reject self-granted ratings or sales.
+          rating: 0,
+          reviewCount: 0,
+          salesCount: 0,
           isP2P: Boolean(newProd.isP2P),
           deliveryOption: (newProd.deliveryOption || 'Addis Moto Express').slice(0, 80),
           freeDelivery: typeof newProd.freeDelivery === 'boolean' ? newProd.freeDelivery : undefined,

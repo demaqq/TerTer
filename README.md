@@ -142,7 +142,7 @@ firebase deploy --only firestore:rules
 ├── src/
 │   ├── App.tsx                # Main dual-mode application shell, cart/checkout state, offline banner
 │   ├── firebase.ts            # Firebase app, Auth, and named Firestore initialization
-│   ├── components/            # Marketplace, Network Tree, Wallet, Compliance, AI Copilot, Charts & Modals
+│   ├── components/            # Marketplace, Network Tree, Wallet, Compliance, Charts & Modals
 │   ├── hooks/                 # useCommerceConfig, useEscapeKey
 │   ├── utils/                 # apiClient, translations (EN/AM), guards, snapshots, clipboard, compliance helpers
 │   ├── data/                  # Commission plan & initial catalog data

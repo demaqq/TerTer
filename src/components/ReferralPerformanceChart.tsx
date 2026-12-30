@@ -340,7 +340,7 @@ export const ReferralPerformanceChart: React.FC<ReferralPerformanceChartProps> =
             title="Simulate inbound referral lead click"
           >
             <Zap className="w-3.5 h-3.5" />
-            <span>{lang === 'am' ? '+1 ደንበኛ ጨምር' : '+ Simulate Lead'}</span>
+            <span>{lang === 'am' ? '+1 ደንበኛ ጨምር' : 'Simulate Lead'}</span>
           </button>
 
           {onNavigateToLeads && (

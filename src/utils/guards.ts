@@ -1,9 +1,11 @@
-export function readStoredArray<T>(key: string, fallback: T[] = []): T[] {
+export function readStoredArray<T>(key: string, fallback: T[] = [], isValidItem?: (item: unknown) => boolean): T[] {
   try {
     const raw = localStorage.getItem(key);
     if (!raw) return fallback;
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as T[]) : fallback;
+    if (!Array.isArray(parsed)) return fallback;
+    // Drop entries saved in an older or damaged shape instead of crashing the screen that shows them.
+    return (isValidItem ? parsed.filter(isValidItem) : parsed) as T[];
   } catch {
     return fallback;
   }

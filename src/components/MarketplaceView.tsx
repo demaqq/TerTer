@@ -754,8 +754,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         sellerRank: currentUser.rank,
         imageUrl: resolvedImage,
         inStock: parsedSeats,
-        rating: 5.0,
-        reviewCount: 1,
+        rating: 0,
+        reviewCount: 0,
         salesCount: 0,
         isNew: true,
         addedAt: new Date().toISOString(),
@@ -1659,8 +1659,14 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   <div className="flex items-center justify-between gap-1.5 text-[10px] pt-0.5">
                     <div className="flex items-center gap-0.5 font-medium">
                       <Star className="w-3 h-3 fill-amber-600 text-amber-600" />
-                      <span className={isDark ? 'text-slate-200' : 'text-slate-800'}>{product.rating ?? 4.9}</span>
-                      <span className={`text-[9px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>({product.reviewCount ?? 24})</span>
+                      {product.reviewCount > 0 ? (
+                        <>
+                          <span className={isDark ? 'text-slate-200' : 'text-slate-800'}>{product.rating}</span>
+                          <span className={`text-[9px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>({product.reviewCount})</span>
+                        </>
+                      ) : (
+                        <span className={isDark ? 'text-slate-300' : 'text-slate-700'}>{lang === 'am' ? 'ገና ግምገማ የለም' : 'No reviews yet'}</span>
+                      )}
                     </div>
 
                     <div className={`hidden sm:flex items-center gap-1 text-[10px] truncate max-w-[58%] ${
@@ -1776,7 +1782,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     {lang === 'am' ? 'የግዢ ጋሪና ፈጣን ክፍያ' : 'Cart & Instant Checkout'}
                   </h2>
                   <span className="text-[10px] text-slate-600 dark:text-slate-400 font-mono">
-                    {cartItemCount} {lang === 'am' ? 'እቃዎች ተመርጠዋል' : 'items selected'}
+                    {cartItemCount} {lang === 'am' ? 'እቃዎች ተመርጠዋል' : cartItemCount === 1 ? 'item selected' : 'items selected'}
                   </span>
                 </div>
               </div>
@@ -2726,7 +2732,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   type="text"
                   required
                   placeholder={
-                    newType === 'lecture' ? 'e.g. Live Masterclass: High-Ticket Affiliate Scaling' :
+                    newType === 'lecture' ? 'e.g. Live Masterclass: Pricing Handmade Goods' :
                     newType === 'ticket' ? 'e.g. VIP Gala & Direct Selling Summit Pass' :
                     newType === 'music' ? 'e.g. Binaural Gamma Focus Audio Album' :
                     'e.g. Portable Solar USB Charger'

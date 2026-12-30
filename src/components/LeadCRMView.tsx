@@ -55,7 +55,7 @@ export const LeadCRMView: React.FC<LeadCRMViewProps> = ({ isDark, lang = 'en' })
   const handleSimulateNewInboundLead = () => {
     const sampleNames = ['Cameron Diaz', 'Nate Robinson', 'Amina Yusuf', 'Carlos Mendez', 'Elena Brandt'];
     const sampleProducts = [
-      'Live Mastermind: AI Automation for 6-Figure Direct Sales',
+      'Live Workshop: Product Photography for Online Sellers',
       'AeroVolt 100W Eco Solar Power Station',
       'ZenBio Organic Matcha & Mushroom Elixir',
       'Global Tech Summit 2026 VIP Pass'

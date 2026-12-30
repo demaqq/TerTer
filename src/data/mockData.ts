@@ -553,7 +553,7 @@ export const INITIAL_PRODUCTS: ProductItem[] = [
   // 5. Digital Tools, Creative Software & Education
   {
     id: 'prod_video_01',
-    name: 'Affiliate Velocity: 1M+ Br/Mo Network Scaling Masterclass',
+    name: 'Digital Sales & Online Marketing Masterclass (12 modules)',
     nameAm: 'የዲጂታል ንግድ እና የመስመር ላይ ሽያጭ ማስተርክላስ (12 ክፍሎች)',
     productType: 'digital',
     category: 'Digital & Software',
@@ -764,7 +764,7 @@ export const INITIAL_TRANSACTIONS: CommissionTransaction[] = [
     timestamp: '2026-10-02 11:45:22',
     type: 'direct_sale',
     amount: 1250.00,
-    productName: 'Affiliate Velocity Masterclass',
+    productName: 'Digital Sales Masterclass',
     buyerName: 'Sarah Jenkins',
     status: 'completed',
     txHash: '0x991b24...c11f'
@@ -1026,7 +1026,7 @@ export const INITIAL_CUSTOMER_ORDERS: CustomerOrder[] = [
     items: [
       {
         productId: 'prod_video_01',
-        name: 'Affiliate Velocity: 1M+ Br/Mo Network Scaling Masterclass',
+        name: 'Digital Sales & Online Marketing Masterclass (12 modules)',
         productType: 'digital',
         quantity: 1,
         priceETB: 12500,
@@ -1101,7 +1101,7 @@ export const INITIAL_CUSTOMER_REVIEWS: CustomerReview[] = [
   {
     id: 'rev_3',
     productId: 'prod_video_01',
-    productName: 'Affiliate Velocity Masterclass',
+    productName: 'Digital Sales Masterclass',
     customerName: 'Henok M.',
     location: 'Hawassa',
     rating: 5,

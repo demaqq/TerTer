@@ -21,6 +21,7 @@ import { Language, translations } from '../utils/translations';
 import { localizeDeliveryOption, localizeSellerName } from '../utils/displayText';
 import { copyText } from '../utils/clipboard';
 import { apiFetch } from '../utils/apiClient';
+import { SUPPORT_TELEGRAM_URL } from '../utils/support';
 
 interface ProductPricingPreview {
   priceETB: number;
@@ -260,11 +261,15 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                 <div className="flex items-center gap-1.5 font-bold text-amber-600 dark:text-amber-500">
                   <Star className="w-4 h-4 fill-amber-500 text-amber-500" />
                   <span>
-                    {product.rating ?? 4.9} ({product.reviewCount ?? 128} {lang === 'am' ? 'ምሳሌያዊ ግምገማዎች' : 'sample reviews'})
+                    {product.reviewCount > 0
+                      ? `${product.rating} (${product.reviewCount} ${lang === 'am' ? 'ምሳሌያዊ ግምገማዎች' : 'sample reviews'})`
+                      : (lang === 'am' ? 'ገና ግምገማ የለም' : 'No reviews yet')}
                   </span>
                 </div>
                 <span className={`font-mono text-[10px] font-semibold ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                  {product.salesCount ?? 240}+ {lang === 'am' ? 'ምሳሌያዊ ሽያጮች' : 'sample sales'}
+                  {product.salesCount > 0
+                    ? `${product.salesCount}+ ${lang === 'am' ? 'ምሳሌያዊ ሽያጮች' : 'sample sales'}`
+                    : (lang === 'am' ? 'ገና ሽያጭ የለም' : 'No sales yet')}
                 </span>
               </div>
               <div className={`flex items-center gap-1.5 text-[11px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
@@ -467,20 +472,24 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
                     </div>
                   </div>
 
+                  {SUPPORT_TELEGRAM_URL && (
                   <div className="pt-2 border-t border-slate-300 dark:border-slate-800 flex items-center justify-between">
                     <span className={`text-[10px] ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                       {lang === 'am' ? 'ጥያቄ አለዎት?' : 'Have a question before buying?'}
                     </span>
-                    <a
-                      href="https://t.me/terter_ethiopia_support"
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-400 hover:underline"
-                    >
-                      <MessageCircle className="w-3 h-3" />
-                      <span>{lang === 'am' ? 'በቴሌግራም ያውሩ' : 'Chat on Telegram'}</span>
-                    </a>
+                    {(
+                      <a
+                        href={SUPPORT_TELEGRAM_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[11px] font-bold text-indigo-700 dark:text-indigo-400 hover:underline"
+                      >
+                        <MessageCircle className="w-3 h-3" />
+                        <span>{lang === 'am' ? 'በቴሌግራም ያውሩ' : 'Chat on Telegram'}</span>
+                      </a>
+                    )}
                   </div>
+                  )}
                 </div>
               ) : (
                 /* 7-Level Affiliate Reward Breakdown Preview (Partner Mode) */
