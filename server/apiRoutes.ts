@@ -217,7 +217,7 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
     const body = isRecord(req.body) ? req.body : {};
     const name = safeString(body.name, 200);
     const description = safeString(body.description, 5000);
-    const priceETB = safeNumber(body.priceETB, 1, 100_000_000);
+    const priceETB = safeNumber(body.priceETB, 1, Number.MAX_SAFE_INTEGER); // the screening step states the upper limit
     const inStock = safeNumber(body.inStock, 0, 1_000_000) ?? 0;
     const productType = (safeString(body.productType, 40) || 'physical') as ProductType;
     const category = (safeString(body.category, 80) || 'General Goods') as ProductCategory;

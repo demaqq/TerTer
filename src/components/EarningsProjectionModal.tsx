@@ -59,6 +59,7 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
 }) => {
   useEscapeKey(isOpen, onClose);
   const t = translations[lang];
+  const L = (en: string, am: string) => (lang === 'am' ? am : en);
   // Same small, ordinary starting example as the dashboard calculator.
   const [directRecruits, setDirectRecruits] = useState<number>(1);
   const [duplicationFactor, setDuplicationFactor] = useState<number>(2);
@@ -142,7 +143,7 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
                 ? 'border-slate-700 bg-slate-800 text-slate-400 hover:text-white hover:bg-slate-700'
                 : 'border-slate-300 bg-slate-100 text-slate-700 hover:text-slate-950 hover:bg-slate-200'
             }`}
-            aria-label="Close modal"
+            aria-label={L('Close', 'ዝጋ')}
           >
             <X className="w-4 h-4" />
           </button>
@@ -158,9 +159,8 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
             <div className="flex items-center justify-between text-xs font-bold">
               <span className="flex items-center gap-1.5 text-indigo-700 dark:text-indigo-400">
                 <ShieldCheck className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
-                {t.commissionPlanTitle} (100% of product sale)
+                {t.commissionPlanTitle} ({L('100% of product sale', 'ከምርት ሽያጭ 100%')})
               </span>
-              <span className="font-mono text-indigo-700 dark:text-indigo-400 font-bold">Sustainable Retail Model</span>
             </div>
 
             {/* Visual Percentage Split Bar */}
@@ -168,21 +168,21 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
               <div 
                 className="bg-indigo-600 h-full flex items-center justify-center transition-all text-slate-950" 
                 style={{ width: `${scenario.sellerNetMarginPercent}%` }} 
-                title="Seller Net Margin"
+                title={t.sellerShareTitle}
               >
                 {scenario.sellerNetMarginPercent.toFixed(1)}% {t.sellerShareTitle}
               </div>
               <div 
                 className="bg-purple-600 h-full flex items-center justify-center transition-all text-white overflow-hidden whitespace-nowrap" 
                 style={{ width: `${scenario.totalUplinePoolPercent}%` }} 
-                title="7-Level Upline Pool"
+                title={t.affiliatePool}
               >
                 <span className="truncate px-1">{scenario.totalUplinePoolPercent.toFixed(1)}%<span className="hidden sm:inline"> {t.affiliatePool}</span></span>
               </div>
               <div 
                 className="bg-amber-600 h-full flex items-center justify-center transition-all text-white" 
                 style={{ width: `${scenario.platformFeePercent}%` }} 
-                title="Platform Fee"
+                title={t.platformFeeTitle}
               >
                 {scenario.platformFeePercent.toFixed(0)}%
               </div>
@@ -195,7 +195,7 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-purple-600 shrink-0" />
-                <span><strong>{scenario.totalUplinePoolPercent.toFixed(2)}% {t.affiliatePool}</strong> (7 {t.level.toLowerCase()}s)</span>
+                <span><strong>{scenario.totalUplinePoolPercent.toFixed(2)}% {t.affiliatePool}</strong> ({L('7 levels', '7 ደረጃዎች')})</span>
               </div>
               <div className="flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-amber-600 shrink-0" />
@@ -257,6 +257,7 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
               </div>
               <input
                 type="range"
+                aria-label={L('Active retail partners at level 1', 'ንቁ የችርቻሮ አጋሮች በደረጃ 1')}
                 min={1}
                 max={15}
                 step={1}
@@ -265,9 +266,9 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
                 className="w-full accent-indigo-500 cursor-pointer h-2"
               />
               <div className={`flex justify-between text-[10px] font-mono ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                <span>1 member</span>
-                <span>8 members</span>
-                <span>15 members</span>
+                <span>{L('1 partner', '1 አጋር')}</span>
+                <span>{L('8 partners', '8 አጋሮች')}</span>
+                <span>{L('15 partners', '15 አጋሮች')}</span>
               </div>
             </div>
 
@@ -279,6 +280,7 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
               </div>
               <input
                 type="range"
+                aria-label={L('Assumed partner growth, levels 2 to 7', 'የአጋሮች የእድገት ግምት፣ ደረጃ 2-7')}
                 min={2}
                 max={5}
                 step={1}
@@ -287,9 +289,9 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
                 className="w-full accent-purple-500 cursor-pointer h-2"
               />
               <div className={`flex justify-between text-[10px] font-mono ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                <span>2 members</span>
-                <span>3 members</span>
-                <span>5 members</span>
+                <span>2x</span>
+                <span>3.5x</span>
+                <span>5x</span>
               </div>
             </div>
 
@@ -297,10 +299,11 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs font-bold">
                 <span>{lang === 'am' ? 'የአጋር ወርሃዊ ችርቻሮ ሽያጭ አማካይ:' : 'Average monthly retail sales per partner:'}</span>
-                <span className="text-indigo-700 dark:text-indigo-400 font-mono text-sm font-black">{monthlyVolumePerMember.toLocaleString()} Br/mo</span>
+                <span className="text-indigo-700 dark:text-indigo-400 font-mono text-sm font-black">{monthlyVolumePerMember.toLocaleString()} {L('Br/mo', 'ብር/ወር')}</span>
               </div>
               <input
                 type="range"
+                aria-label={L('Average monthly retail sales per partner', 'የአጋር ወርሃዊ ችርቻሮ ሽያጭ አማካይ')}
                 min={500}
                 max={100000}
                 step={500}
@@ -323,30 +326,30 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
             <div className={`p-2.5 sm:p-3 rounded-xl border text-center ${
               isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-300'
             }`}>
-              <span className={`text-[10px] font-bold block uppercase truncate ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Monthly Unilevel</span>
+              <span className={`text-[10px] font-bold block uppercase truncate ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{L('Per month (example)', 'በወር (ምሳሌ)')}</span>
               <div className="text-base sm:text-xl font-black text-indigo-700 dark:text-indigo-400 font-mono tabular-nums mt-0.5">
                 {Math.round(scenario.totalMonthlyCommissions).toLocaleString()} Br
-                <span className={`text-[10px] font-normal font-sans ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>/mo</span>
+                <span className={`text-[10px] font-normal font-sans ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{L('/mo', '/ወር')}</span>
               </div>
             </div>
 
             <div className={`p-2.5 sm:p-3 rounded-xl border text-center ${
               isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-300'
             }`}>
-              <span className={`text-[10px] font-bold block uppercase truncate ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Annual Projected</span>
+              <span className={`text-[10px] font-bold block uppercase truncate ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{L('Per year (example)', 'በዓመት (ምሳሌ)')}</span>
               <div className="text-base sm:text-xl font-black text-indigo-700 dark:text-indigo-400 font-mono tabular-nums mt-0.5">
                 {Math.round(scenario.totalAnnualCommissions).toLocaleString()} Br
-                <span className={`text-[10px] font-normal font-sans ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>/yr</span>
+                <span className={`text-[10px] font-normal font-sans ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{L('/yr', '/ዓመት')}</span>
               </div>
             </div>
 
             <div className={`p-2.5 sm:p-3 rounded-xl border text-center ${
               isDark ? 'bg-slate-950 border-slate-800' : 'bg-slate-50 border-slate-300'
             }`}>
-              <span className={`text-[10px] font-bold block uppercase truncate ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>Network Size</span>
+              <span className={`text-[10px] font-bold block uppercase truncate ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>{L('Network size', 'የአውታረ መረብ መጠን')}</span>
               <div className="text-base sm:text-xl font-black text-purple-700 dark:text-purple-400 font-mono tabular-nums mt-0.5">
                 {scenario.totalMembers.toLocaleString()}
-                <span className={`text-[10px] font-normal font-sans hidden sm:inline ${isDark ? 'text-slate-400' : 'text-slate-600'}`}> Affiliates</span>
+                <span className={`text-[10px] font-normal font-sans hidden sm:inline ${isDark ? 'text-slate-400' : 'text-slate-600'}`}> {L('partners', 'አጋሮች')}</span>
               </div>
             </div>
 
@@ -359,8 +362,8 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
             <div className={`px-4 py-2.5 font-bold text-xs border-b flex items-center justify-between ${
               isDark ? 'bg-slate-950 border-slate-800 text-slate-300' : 'bg-slate-100 border-slate-300 text-slate-800'
             }`}>
-              <span>7-Level Unilevel Commission Breakdown</span>
-              <span className="text-[11px] font-mono text-indigo-700 dark:text-indigo-400">Total Pool: {scenario.totalUplinePoolPercent.toFixed(2)}%</span>
+              <span>{L('Commission by level', 'ኮሚሽን በየደረጃው')}</span>
+              <span className="text-[11px] font-mono text-indigo-700 dark:text-indigo-400">{L('Total', 'ጠቅላላ')}: {scenario.totalUplinePoolPercent.toFixed(2)}%</span>
             </div>
 
             <div className="overflow-x-auto">
@@ -369,11 +372,11 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
                   isDark ? 'bg-slate-950 text-slate-400 border-slate-800' : 'bg-slate-100 text-slate-700 border-slate-300'
                 }`}>
                   <tr>
-                    <th className="px-3 py-2.5">Level</th>
-                    <th className="px-3 py-2.5">Rate (%)</th>
-                    <th className="px-3 py-2.5">Affiliates</th>
-                    <th className="px-3 py-2.5">Sales Volume</th>
-                    <th className="px-3 py-2.5 text-right">Monthly Overrides</th>
+                    <th className="px-3 py-2.5">{L('Level', 'ደረጃ')}</th>
+                    <th className="px-3 py-2.5">{L('Rate (%)', 'ምጣኔ (%)')}</th>
+                    <th className="px-3 py-2.5">{L('Partners', 'አጋሮች')}</th>
+                    <th className="px-3 py-2.5">{L('Sales volume', 'የሽያጭ መጠን')}</th>
+                    <th className="px-3 py-2.5 text-right">{L('Per month', 'በወር')}</th>
                   </tr>
                 </thead>
                 <tbody className={`divide-y font-mono ${
@@ -387,13 +390,14 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
                           lvl.level <= 3 ? 'bg-indigo-500/20 text-indigo-700 dark:text-indigo-400' :
                           isDark ? 'bg-slate-800 text-slate-300' : 'bg-slate-200 text-slate-800'
                         }`}>
-                          Level {lvl.level}
+                          {L('Level', 'ደረጃ')} {lvl.level}
                         </span>
                       </td>
                       <td className="px-3 py-2">
                         <div className="flex items-center gap-1">
                           <input
                             type="number"
+                            aria-label={L(`Rate for level ${lvl.level}`, `የደረጃ ${lvl.level} ምጣኔ`)}
                             step="0.001"
                             min="0"
                             max="50"
@@ -429,13 +433,13 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
           isDark ? 'border-slate-800 bg-slate-950/80' : 'border-slate-200 bg-slate-50'
         }`}>
           <span className={`text-[11px] hidden sm:inline ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-            Unlimited frontline width gives maximum leverage with 7 levels of team overrides.
+            {L('Example figures only. Commission comes from real retail sales, and no income is guaranteed.', 'የምሳሌ አሃዞች ብቻ ናቸው። ኮሚሽን የሚገኘው ከእውነተኛ የችርቻሮ ሽያጭ ነው፤ ምንም ገቢ ዋስትና የለውም።')}
           </span>
           <button
             onClick={onClose}
             className="w-full sm:w-auto px-5 py-2 min-h-[38px] bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs rounded-xl shadow-md transition-all cursor-pointer"
           >
-            Apply & Close
+            {L('Close', 'ዝጋ')}
           </button>
         </div>
 

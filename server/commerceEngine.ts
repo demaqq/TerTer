@@ -338,11 +338,13 @@ export function sanitizeMediaUrl(url: unknown): string | undefined {
   if (!trimmed || trimmed.length > 500_000) return undefined;
   if (/unsplash\.com|picsum\.photos/i.test(trimmed)) return undefined;
   if (trimmed.startsWith('/assets/') || trimmed.startsWith('./assets/')) {
-    return trimmed;
+    return trimmed.length <= 2_000 ? trimmed : undefined;
   }
   if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) {
     return trimmed;
   }
+  // Web addresses are short; a huge one would only bloat receipts, saved orders and the replay cache.
+  if (trimmed.length > 2_000) return undefined;
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
@@ -1303,12 +1305,15 @@ export function scoreCircleRecommendations(params: {
     const smoothedRating = ((safeRating * safeReviewCount) + 4.3 * 5) / (safeReviewCount + 5);
     score += Number((smoothedRating * 1.5).toFixed(2));
 
-    const reasonEn =
-      matchedSignals.length > 0
-        ? `Matched to your Circle preferences (${matchedSignals.slice(0, 2).join(', ')}) and verified buyer rating ${safeRating.toFixed(1)}★.`
+    const matchedText = matchedSignals.slice(0, 2).join(', ');
+    const reasonEn = safeReviewCount === 0
+      ? matchedText ? `Matched to your Circle preferences (${matchedText}). No reviews yet.` : 'New listing with no reviews yet; not a paid placement.'
+      : matchedSignals.length > 0
+        ? `Matched to your Circle preferences (${matchedText}) and rated ${safeRating.toFixed(1)}★ by buyers.`
         : `High customer satisfaction (${safeRating.toFixed(1)}★ across ${safeReviewCount} reviews) with zero paid ad boost.`;
-    const reasonAm =
-      matchedSignals.length > 0
+    const reasonAm = safeReviewCount === 0
+      ? matchedText ? 'በእርስዎ የCircle ምርጫ መሰረት ተመርጧል። እስካሁን አስተያየት የለም።' : 'አዲስ ምርት፤ እስካሁን አስተያየት የለም። የተከፈለበት ማስታወቂያ አይደለም።'
+      : matchedSignals.length > 0
         ? `በእርስዎ የCircle ምርጫ እና በተረጋገጠ ${safeRating.toFixed(1)}★ የደንበኛ ደረጃ ተመርጧል።`
         : `በከፍተኛ የደንበኛ እርካታ (${safeRating.toFixed(1)}★) እና ያለ ማስታወቂያ ተጽዕኖ ተመርጧል።`;
 

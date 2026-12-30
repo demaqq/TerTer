@@ -227,6 +227,24 @@ test('voucher terms give the cart the same discount as the server at any subtota
   }
 });
 
+test('oversized image links are dropped from receipts', async () => {
+  const api = makeApi();
+  const base = line('prod_music_01');
+  const item = { ...base, product: { ...base.product, imageUrl: `https://example.com/${'a'.repeat(400_000)}` } };
+  const res = await api('/api/marketplace/checkout', { cart: [item] });
+  assert.equal(res.status, 200);
+  assert.ok(JSON.stringify(res.body).length < 10_000);
+});
+
+test('a price over the limit is told about the limit, not the minimum', async () => {
+  const api = makeApi();
+  const res = await api('/api/marketplace/listings/validate', {
+    name: 'Basket', description: 'Woven basket', priceETB: 100_000_001, productType: 'handmade', safetyCertified: true,
+  });
+  assert.equal(res.status, 400);
+  assert.match(res.body.error, /10,000,000/);
+});
+
 // --- Data consistency ------------------------------------------------------------
 
 test('server price list matches the catalog in src/data/mockData.ts', () => {

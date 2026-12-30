@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Navbar } from './components/Navbar';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { EthiopianLegalFooterNotice } from './components/EthiopianLegalFooterNotice';
@@ -273,8 +273,14 @@ export default function App() {
   });
   const [downlines] = useState<DownlineMember[]>(INITIAL_DOWNLINES);
 
+  // Account whose data is on screen (null for the guest demo).
+  const loadedUidRef = useRef<string | null>(null);
+  // Account shown with placeholder zeros because its profile couldn't load; never saved as its balance.
+  const placeholderUidRef = useRef<string | null>(null);
+
   // Persist demo balances per account on this device.
   useEffect(() => {
+    if (placeholderUidRef.current === currentUser.id) return;
     const snapshot: DemoWallet = {
       availableCash: currentUser.wallet.availableCash,
       lifetimeEarned: currentUser.wallet.lifetimeEarned,
@@ -585,6 +591,8 @@ export default function App() {
     setAuthEmail(user?.email ?? null);
 
     if (!user) {
+      loadedUidRef.current = null;
+      placeholderUidRef.current = null;
       setSyncedFirestoreUserId(null);
       return;
     }
@@ -593,7 +601,9 @@ export default function App() {
       import('./firebase'),
       import('firebase/firestore')
     ]);
-    if (isCancelled?.()) return;
+    // Also stale once this member signs out or another signs in, so a slow reply can't bring them back.
+    const isStale = () => Boolean(isCancelled?.()) || firebase.auth.currentUser?.uid !== user.uid;
+    if (isStale()) return;
 
     const userDocRef = firestore.doc(firebase.db, 'users', user.uid);
     try {
@@ -602,11 +612,13 @@ export default function App() {
       if (user.emailVerified) {
         const { claims } = await user.getIdTokenResult();
         if (claims.email_verified !== true) await user.getIdToken(true);
-        if (isCancelled?.()) return;
+        if (isStale()) return;
       }
       const userSnap = await firestore.getDoc(userDocRef);
       const transactionSnap = await firestore.getDocs(firestore.collection(firebase.db, 'users', user.uid, 'transactions'));
       const payoutSnap = await firestore.getDocs(firestore.collection(firebase.db, 'users', user.uid, 'payouts'));
+
+      if (isStale()) return;
 
       const byNewest = (a: { timestamp: string }, b: { timestamp: string }) =>
         String(b.timestamp).localeCompare(String(a.timestamp));
@@ -616,8 +628,12 @@ export default function App() {
       const loadedPayouts = payoutSnap.docs
         .map(docSnap => docSnap.data() as PayoutRecord)
         .sort(byNewest);
-      if (!transactionSnap.empty) setTransactions(loadedTransactions);
-      if (!payoutSnap.empty) setPayouts(loadedPayouts);
+      // A new member's empty history replaces the demo one; a refresh keeps this visit's own entries.
+      const isRefresh = loadedUidRef.current === user.uid;
+      if (!isRefresh || !transactionSnap.empty) setTransactions(loadedTransactions);
+      if (!isRefresh || !payoutSnap.empty) setPayouts(loadedPayouts);
+      loadedUidRef.current = user.uid;
+      placeholderUidRef.current = null;
 
       if (userSnap.exists()) {
         const data = userSnap.data();
@@ -631,6 +647,7 @@ export default function App() {
           } catch (syncErr) {
             firebase.handleFirestoreError(syncErr, firebase.OperationType.UPDATE, `users/${user.uid}`);
           }
+          if (isStale()) return;
         }
 
         const baseUser = createEmptyAffiliateUser(user);
@@ -703,6 +720,7 @@ export default function App() {
           kycStatus: 'unverified',
           updatedAt: firestore.serverTimestamp()
         });
+        if (isStale()) return;
         setCurrentUser(withDemoWallet(emptyUser));
         if (!isCancelled?.()) setSyncedFirestoreUserId(user.uid);
       } else {
@@ -713,8 +731,11 @@ export default function App() {
       firebase.handleFirestoreError(error, firebase.OperationType.GET, `users/${user.uid}`);
       // Profile couldn't load (offline, slow network): show this member an empty account rather
       // than leaving the guest demo profile (its balance, rank and team) on screen under their name.
-      if (!isCancelled?.()) {
-        setCurrentUser(prev => (prev.id === user.uid ? prev : withDemoWallet(createEmptyAffiliateUser(user))));
+      if (!isStale() && loadedUidRef.current !== user.uid) {
+        placeholderUidRef.current = user.uid;
+        setTransactions([]);
+        setPayouts([]);
+        setCurrentUser(withDemoWallet(createEmptyAffiliateUser(user)));
       }
     }
   }, []);
@@ -833,6 +854,8 @@ export default function App() {
     } catch (error) {
       console.error('Sign-out error:', error);
     } finally {
+      loadedUidRef.current = null;
+      placeholderUidRef.current = null;
       setFirebaseUser(null);
       setIsEmailVerified(false);
       setAuthEmail(null);

@@ -186,7 +186,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
                 isDark ? 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-slate-300' : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700'
               }`}
             >
-              🌱 Starter (3x2)
+              {lang === 'am' ? '🌱 ጀማሪ (3x2)' : '🌱 Starter (3x2)'}
             </button>
             <button
               onClick={() => handleApplyPreset('growth')}
@@ -194,7 +194,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
                 isDark ? 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-indigo-400' : 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-700'
               }`}
             >
-              🚀 Growth (5x3)
+              {lang === 'am' ? '🚀 እድገት (5x3)' : '🚀 Growth (5x3)'}
             </button>
             <button
               onClick={() => handleApplyPreset('leader')}
@@ -202,7 +202,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
                 isDark ? 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-amber-600' : 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-700'
               }`}
             >
-              👑 Leader (10x3.5)
+              {lang === 'am' ? '👑 መሪ (10x3.5)' : '👑 Leader (10x3.5)'}
             </button>
           </div>
         </div>
