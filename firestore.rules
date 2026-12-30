@@ -259,11 +259,6 @@ service cloud.firestore {
         data.backupType in ['automated_daily', 'manual_recovery'];
     }
 
-    // Connection test document
-    match /test/connection {
-      allow get: if true;
-    }
-
     // User profiles & wallet documents (PII strictly owner-only)
     match /users/{userId} {
       allow get: if isValidId(userId) && isOwner(userId);

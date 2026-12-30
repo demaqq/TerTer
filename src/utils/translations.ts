@@ -395,20 +395,3 @@ export const getRankTranslation = (rank: string, lang: Language = 'en'): string 
     default: return rank;
   }
 };
-
-// Helper for Tier Level translations
-export const getTierTranslation = (tier: number, lang: Language = 'en'): string => {
-  const t = translations[lang];
-  switch (tier) {
-    case 1: return t.tier1;
-    case 2: return t.tier2;
-    case 3: return t.tier3;
-    case 4: return t.tier4;
-    case 5: return t.tier5;
-    case 6: return t.tier6;
-    case 7: return t.tier7;
-    default: return `Tier ${tier}`;
-  }
-};
-
-
