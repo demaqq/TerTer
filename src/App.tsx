@@ -1500,8 +1500,9 @@ export default function App() {
       id: createUniqueId('notif'),
       timestamp: 'Just now',
       type: 'commission_earned',
-      title: lang === 'am' ? '⚡ የወራጅ መረብ ኮሚሽን: +Br 3,450.00' : '⚡ Tier 2 Override Commission: +Br 3,450.00',
-      message: 'Downline Dawit Tadesse referred order sale. Tier 2 override credited to your demo Birr wallet!',
+      // Clearly a simulation: no named downline and no sale, so it can't pass as a real earnings notice.
+      title: lang === 'am' ? '⚡ የሙከራ ኮሚሽን: +Br 3,450.00 (Demo)' : '⚡ Demo commission: +Br 3,450.00',
+      message: 'Simulated Tier 2 commission added to your demo wallet. No real sale happened and no real money was paid.',
       read: false,
       amount
     };
