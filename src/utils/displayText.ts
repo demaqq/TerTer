@@ -23,6 +23,30 @@ const TRANSPORT_AM: Array<[RegExp, string]> = [
   [/\bPost\b/gi, 'ፖስታ'],
 ];
 
+const CATEGORIES_AM: Record<string, string> = {
+  'Electronics & Gadgets': 'ኤሌክትሮኒክስ',
+  'Fashion & Apparel': 'ፋሽንና አልባሳት',
+  'Ethiopian Coffee & Spices': 'የኢትዮጵያ ቡናና ቅመማቅመም',
+  'Home & Living': 'የቤት እቃዎች',
+  'Wellness & Beauty': 'ጤናና ውበት',
+  'Handmade & Crafts': 'የእጅ ስራ',
+  'Digital & Software': 'ዲጂታልና ሶፍትዌር',
+  'Services & Experiences': 'አገልግሎቶች',
+  'Events & Tickets': 'ዝግጅቶችና ትኬቶች',
+  'General Goods': 'አጠቃላይ እቃዎች',
+  'Tech & Solar': 'ቴክኖሎጂና ሶላር',
+  'Eco & Home': 'የቤትና የአካባቢ እቃዎች',
+  'Wellness & Superfoods': 'ጤናና ምግብ',
+  'Digital & Education': 'ዲጂታልና ትምህርት',
+  'Creative & Media': 'ፈጠራና ሚዲያ',
+  'Live Events': 'ቀጥታ ዝግጅቶች',
+};
+
+export function localizeCategory(value: string | undefined, lang: Language): string {
+  if (!value) return '';
+  return lang === 'am' ? CATEGORIES_AM[value] ?? value : value;
+}
+
 export function localizeDeliveryOption(value: string | undefined, lang: Language): string {
   if (!value) return '';
   return lang === 'am' ? DELIVERY_OPTIONS_AM[value] ?? value : value;

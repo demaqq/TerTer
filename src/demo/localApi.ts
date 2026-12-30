@@ -3,20 +3,34 @@
 import { createApiRoutes, type ApiResponse } from '../../server/apiRoutes.ts';
 import { CATALOG_PRICES } from '../../server/catalogPrices.ts';
 import type { ResolvedPrice } from '../../server/priceResolver.ts';
+import { readStoredArray } from '../utils/guards';
 
 const startedAt = Date.now();
-const screenedListings = new Map<string, ResolvedPrice>();
+// Kept on the device, so a listing made in the preview can still be bought after a refresh.
+const SCREENED_KEY = 'nexus_preview_screened';
+const screenedListings = new Map<string, ResolvedPrice>(
+  readStoredArray<ResolvedPrice>(SCREENED_KEY, [], item => {
+    const e = item as Partial<ResolvedPrice> | null;
+    return Boolean(e) && typeof e === 'object' && typeof e!.id === 'string' && typeof e!.name === 'string' &&
+      typeof e!.priceETB === 'number' && e!.priceETB > 0;
+  }).map(entry => [entry.id, entry])
+);
 
 const routes = createApiRoutes({
   async resolveProductPrice(productId) {
     const catalog = CATALOG_PRICES[productId];
     if (catalog) {
-      return { id: productId, name: catalog.name, productType: catalog.productType, priceETB: catalog.priceETB };
+      return { id: productId, name: catalog.name, productType: catalog.productType, priceETB: catalog.priceETB, freeDelivery: catalog.freeDelivery };
     }
     return screenedListings.get(productId) ?? null;
   },
   registerListingPrice(entry) {
     screenedListings.set(entry.id, entry);
+    try {
+      localStorage.setItem(SCREENED_KEY, JSON.stringify([...screenedListings.values()].slice(-20)));
+    } catch {
+      // Storage may be blocked; the listing then lasts until a refresh.
+    }
   },
   environment: 'artifact-preview',
   uptimeSeconds: () => (Date.now() - startedAt) / 1000,

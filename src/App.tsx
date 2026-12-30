@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Navbar } from './components/Navbar';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { EthiopianLegalFooterNotice } from './components/EthiopianLegalFooterNotice';
@@ -41,6 +41,7 @@ import { apiFetch, setAuthTokenProvider } from './utils/apiClient';
 import { IS_STATIC_DEMO } from './utils/staticDemo';
 import { copyText } from './utils/clipboard';
 import { readStoredArray, sanitizeSafeMediaUrl, createUniqueId } from './utils/guards';
+import { isStoredProduct, readLocalListings, saveLocalListing } from './utils/localListings';
 import { ViewSkeleton, toViewSkeletonVariant } from './components/ViewSkeleton';
 
 // Firebase Auth & Firestore imports (type-only to keep Firebase strictly async-loaded)
@@ -301,11 +302,38 @@ export default function App() {
     currentUser.personalVolumePV,
     currentUser.groupVolumeGV,
   ]);
-  const [products, setProducts] = useState<ProductItem[]>(INITIAL_PRODUCTS);
+  const [products, setProducts] = useState<ProductItem[]>(() => [
+    ...readLocalListings(p => LOCAL_PRODUCT_IMAGE_BY_TYPE[p.productType] || LOCAL_PRODUCT_IMAGE_BY_TYPE.physical),
+    ...INITIAL_PRODUCTS,
+  ]);
   const [transactions, setTransactions] = useState<CommissionTransaction[]>(INITIAL_TRANSACTIONS);
   const [payouts, setPayouts] = useState<PayoutRecord[]>(INITIAL_PAYOUTS);
   const [notifications, setNotifications] = useState<NotificationEvent[]>(INITIAL_NOTIFICATIONS);
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartItems, setCart] = useState<CartItem[]>(() => readStoredArray<CartItem>('nexus_cart', [], item => {
+    const i = item as Partial<CartItem> | null;
+    return Boolean(i) && typeof i === 'object' && isStoredProduct(i!.product) &&
+      Number.isSafeInteger(i!.quantity) && i!.quantity! > 0 && i!.quantity! <= 1000;
+  }));
+  // Always show the listing's current details: a saved cart may be older than a price change.
+  const cart = useMemo(
+    () => cartItems.map(item => ({ ...item, product: products.find(p => p.id === item.product.id) ?? item.product })),
+    [cartItems, products]
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem('nexus_cart', JSON.stringify(cartItems.map(item => ({
+        ...item,
+        // Uploaded photos are too large to keep twice; the listing itself has them.
+        product: {
+          ...item.product,
+          imageUrl: item.product.imageUrl?.startsWith('data:') ? '' : item.product.imageUrl,
+          images: undefined,
+        },
+      }))));
+    } catch {
+      // Storage may be full or blocked; the cart then lasts for this visit only.
+    }
+  }, [cartItems]);
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -379,18 +407,16 @@ export default function App() {
   };
 
   const handleOrderCreated = (order: CustomerOrder) => {
-    let inserted = false;
+    // Checked here, not inside the updater: React may run that after this function has finished.
+    if (customerOrders.some(o => o.id === order.id)) return;
     setCustomerOrders(prev => {
       if (prev.some(o => o.id === order.id)) {
         return prev;
       }
-      inserted = true;
       const next = [order, ...prev];
       try { localStorage.setItem('nexus_customer_orders', JSON.stringify(next)); } catch (e) {}
       return next;
     });
-
-    if (!inserted) return;
 
     // Real-time Push Notification & Web Audio Chime
     const newNotif: NotificationEvent = {
@@ -398,7 +424,9 @@ export default function App() {
       timestamp: 'Just now',
       type: 'order_status',
       title: lang === 'am' ? `🎉 አዲስ ትዕዛዝ: #${order.id.replace('ORD-', '')}` : `🎉 Order Placed: #${order.id.replace('ORD-', '')}`,
-      message: `Demo order for ${order.items.length} item(s) (Br ${order.totalETB.toLocaleString()}) to ${order.deliverySubcity || order.deliveryCity}. No payment was processed.`,
+      message: lang === 'am'
+        ? `የ${order.items.length} እቃ የሙከራ ትዕዛዝ (${order.totalETB.toLocaleString()} ብር) ወደ ${order.deliverySubcity || order.deliveryCity}። ምንም ክፍያ አልተፈጸመም።`
+        : `Demo order for ${order.items.length} item(s) (Br ${order.totalETB.toLocaleString()}) to ${order.deliverySubcity || order.deliveryCity}. No payment was processed.`,
       read: false
     };
 
@@ -870,6 +898,7 @@ export default function App() {
         localStorage.removeItem('nexus_auth_session');
         localStorage.removeItem('nexus_user_profile');
         localStorage.removeItem('nexus_customer_orders');
+        localStorage.removeItem('nexus_cart');
         localStorage.removeItem('nexus_customer_reviews');
         localStorage.removeItem('nexus_customer_wishlist');
         Object.keys(localStorage)
@@ -1006,6 +1035,7 @@ export default function App() {
         firebase.handleFirestoreError(err, firebase.OperationType.WRITE, `products/${newProd.id}`);
       }
     }
+    if (!isPublished) saveLocalListing(newProd);
 
     // Notification
     const notif: NotificationEvent = {
@@ -1014,7 +1044,7 @@ export default function App() {
       type: 'commission_earned',
       title: isPublished
         ? (lang === 'am' ? '📦 አዲስ ምርት ታትሟል' : '📦 New Offering Published')
-        : (lang === 'am' ? '📦 ምርቱ በዚህ ገጽ ላይ ብቻ ተጨምሯል' : '📦 Offering added for this visit only'),
+        : (lang === 'am' ? '📦 ምርቱ በዚህ መሳሪያ ላይ ብቻ ተቀምጧል' : '📦 Offering saved on this device only'),
       message: !isPublished
         ? firebaseUser?.emailVerified
           ? (lang === 'am'
@@ -1024,7 +1054,7 @@ export default function App() {
             ? `"${newProd.name}" ለእርስዎ ብቻ ይታያል። ለሁሉም ለማተም ይግቡና ኢሜይልዎን ያረጋግጡ።`
             : `Only you can see "${newProd.name}". Sign in and verify your email to publish it for everyone.`)
         : lang === 'am'
-        ? `የእርስዎ ${newProd.productType} አገልግሎት "${newProd.name}" ለሽያጭ ቀርቧል።`
+        ? `የእርስዎ ምርት "${newProd.name}" ለሽያጭ ቀርቧል።`
         : `Your ${newProd.productType} offering "${newProd.name}" was published into the catalog for multi-tier affiliate sales.`,
       read: false
     };
@@ -1137,7 +1167,8 @@ export default function App() {
       throw new Error('Checkout simulation failed.');
     }
 
-    if (result.idempotentReplay) {
+    // A replay normally means the first reply was lost, so its volume still has to be added.
+    if (result.idempotentReplay && customerOrders.some(o => o.id === result.orderId)) {
       clearCart();
       return result;
     }

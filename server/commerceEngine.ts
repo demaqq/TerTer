@@ -404,6 +404,8 @@ export function validatePromoVoucher(
 }
 
 export function calculateDeliveryQuote(params: {
+  /** Every physical item in the order comes from a listing that promises free delivery. */
+  sellerPaysDelivery?: boolean;
   zoneId?: string;
   subtotalETB: number;
   hasPhysicalItems?: boolean;
@@ -428,7 +430,7 @@ export function calculateDeliveryQuote(params: {
     };
   }
 
-  const isFreeDelivery = subtotalETB >= FREE_DELIVERY_THRESHOLD_ETB;
+  const isFreeDelivery = params.sellerPaysDelivery === true || subtotalETB >= FREE_DELIVERY_THRESHOLD_ETB;
   return {
     zoneId: zone.id,
     zoneName: zone.name,
@@ -881,6 +883,7 @@ export function processServerCheckout(params: {
       price: number;
       pvPoints: number;
       imageUrl?: string;
+      freeDelivery?: boolean;
     };
     quantity: number;
   }>;
@@ -924,6 +927,9 @@ export function processServerCheckout(params: {
     zoneId: params.deliverySubcity,
     subtotalETB,
     hasPhysicalItems,
+    sellerPaysDelivery: params.cart
+      .filter(i => isPhysicalProductType((i.product.productType || 'physical') as ProductType))
+      .every(i => i.product.freeDelivery === true),
   });
   const deliveryFeeSantim = etbToSantim(deliveryQuote.deliveryFeeETB);
 

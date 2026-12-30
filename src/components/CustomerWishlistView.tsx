@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Heart,
   ShoppingCart,
@@ -28,10 +28,21 @@ export const CustomerWishlistView: React.FC<CustomerWishlistViewProps> = ({
   isDark,
   lang,
 }) => {
+  const [movedName, setMovedName] = useState<string | null>(null);
   const wishlistedProducts = products.filter(p => wishlistIds.includes(p.id));
 
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
+      {movedName && (
+        <div role="status" className={`flex items-center justify-between gap-3 px-4 py-3 rounded-2xl border text-xs font-semibold ${
+          isDark ? 'bg-slate-900 border-slate-800 text-slate-200' : 'bg-white border-slate-200 text-slate-800 shadow-sm'
+        }`}>
+          <span>{lang === 'am' ? `"${movedName}" ወደ ጋሪ ተዛውሯል።` : `"${movedName}" moved to your cart.`}</span>
+          <button type="button" onClick={onGoToShop} className="shrink-0 text-indigo-700 dark:text-indigo-400 font-bold cursor-pointer">
+            {lang === 'am' ? 'ወደ ገበያ' : 'Go to shop'}
+          </button>
+        </div>
+      )}
       
       {/* Header */}
       <div className={`p-6 sm:p-8 rounded-3xl border relative overflow-hidden ${
@@ -162,6 +173,8 @@ export const CustomerWishlistView: React.FC<CustomerWishlistViewProps> = ({
                   <button
                     onClick={() => {
                       onAddToCart(product);
+                      onRemoveFromWishlist(product.id);
+                      setMovedName(lang === 'am' && product.nameAm ? product.nameAm : product.name);
                     }}
                     className="w-full py-1.5 sm:py-2 bg-gradient-to-r from-indigo-500 to-purple-500 hover:from-indigo-400 hover:to-purple-400 text-slate-950 font-black text-[11px] rounded-lg shadow-sm transition-all flex items-center justify-center gap-1.5 cursor-pointer"
                   >

@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ProductType } from '../src/types/index.ts';
 import { CATALOG_PRICES } from './catalogPrices.ts';
+import { listingHasFreeDelivery } from './freeDelivery.ts';
 
 /**
  * Resolves the authoritative price of a product for checkout, so a modified
@@ -20,6 +21,8 @@ export interface ResolvedPrice {
   name: string;
   productType: ProductType;
   priceETB: number;
+  /** The seller promised free delivery on this listing. */
+  freeDelivery?: boolean;
 }
 
 const REGISTERED_LISTING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -77,6 +80,7 @@ function readFirestoreValue(field: unknown): unknown {
   if ('stringValue' in f) return f.stringValue;
   if ('doubleValue' in f) return Number(f.doubleValue);
   if ('integerValue' in f) return Number(f.integerValue);
+  if ('booleanValue' in f) return f.booleanValue === true;
   return undefined;
 }
 
@@ -106,6 +110,10 @@ async function fetchFirestorePrice(productId: string): Promise<ResolvedPrice | n
         name: typeof name === 'string' ? name : 'Marketplace Item',
         productType: (typeof productType === 'string' ? productType : 'physical') as ProductType,
         priceETB: price,
+        freeDelivery: listingHasFreeDelivery({
+          freeDelivery: readFirestoreValue(fields.freeDelivery) === true,
+          deliveryOption: String(readFirestoreValue(fields.deliveryOption) ?? ''),
+        }),
       };
     }
   } else if (response.status !== 404) {
@@ -125,7 +133,7 @@ async function fetchFirestorePrice(productId: string): Promise<ResolvedPrice | n
 export async function resolveProductPrice(productId: string): Promise<ResolvedPrice | null> {
   const catalog = CATALOG_PRICES[productId];
   if (catalog) {
-    return { id: productId, name: catalog.name, productType: catalog.productType, priceETB: catalog.priceETB };
+    return { id: productId, name: catalog.name, productType: catalog.productType, priceETB: catalog.priceETB, freeDelivery: catalog.freeDelivery };
   }
 
   // Seller listings always carry the server-issued id (prod_<millis>_<8 hex>), and the Firestore

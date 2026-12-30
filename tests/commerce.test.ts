@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import {
   calculateCommissionSplit,
   calculateDeliveryQuote,
+  isPhysicalProductType,
   isValidEthiopianPhone,
   previewPartialRefundAndClawback,
   validatePromoVoucher,
@@ -245,6 +246,21 @@ test('a price over the limit is told about the limit, not the minimum', async ()
   assert.match(res.body.error, /10,000,000/);
 });
 
+test('a listing that promises free delivery ships free, but not the rest of a mixed cart', async () => {
+  const api = makeApi();
+  const list = async (priceETB: number, freeDelivery: boolean) => (await api('/api/marketplace/listings/validate', {
+    name: 'Basket', description: 'Woven basket', priceETB, productType: 'handmade', safetyCertified: true, freeDelivery,
+  })).body.listingId as string;
+  const free = await list(800, true);
+  const paid = await list(500, false);
+  const buy = async (ids: string[]) => (await api('/api/marketplace/checkout', { cart: ids.map(id => line(id)), deliverySubcity: 'hawassa' })).body;
+  const alone = await buy([free]);
+  assert.equal(alone.deliveryFeeETB, 0);
+  assert.equal(alone.order.deliveryCity, 'Hawassa');
+  assert.equal((await buy([free, paid])).deliveryFeeETB, 350);
+  assert.equal((await buy([paid])).deliveryFeeETB, 350);
+});
+
 // --- Data consistency ------------------------------------------------------------
 
 test('server price list matches the catalog in src/data/mockData.ts', () => {
@@ -256,6 +272,10 @@ test('server price list matches the catalog in src/data/mockData.ts', () => {
   for (const [id, price] of found) {
     assert.ok(CATALOG_PRICES[id], `${id} missing from server/catalogPrices.ts`);
     assert.equal(CATALOG_PRICES[id].priceETB, price, `${id} price differs`);
+    const entry = src.slice(src.indexOf(`id: '${id}'`)).split(/\n  \},?\n/)[0];
+    if (isPhysicalProductType(CATALOG_PRICES[id].productType)) {
+      assert.equal(Boolean(CATALOG_PRICES[id].freeDelivery), /freeDelivery: true/.test(entry), `${id} free delivery differs`);
+    }
   }
   assert.equal(Object.keys(CATALOG_PRICES).length, found.size, 'server list has products the catalog does not');
 });

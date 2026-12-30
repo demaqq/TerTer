@@ -121,7 +121,12 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
     const subtotalETB = safeNumber(body.subtotalETB, 0, 1_000_000_000) ?? 0;
     const hasPhysicalItems = body.hasPhysicalItems !== false;
 
-    return res.json(calculateDeliveryQuote({ zoneId, subtotalETB, hasPhysicalItems }));
+    return res.json(calculateDeliveryQuote({
+      zoneId,
+      subtotalETB,
+      hasPhysicalItems,
+      sellerPaysDelivery: body.sellerPaysDelivery === true,
+    }));
   });
 
   // ---------------------------------------------------------------------------
@@ -240,7 +245,13 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
     if (!result.valid) {
       return res.status(400).json(result);
     }
-    deps.registerListingPrice({ id: result.listingId, name, productType, priceETB });
+    deps.registerListingPrice({
+      id: result.listingId,
+      name,
+      productType,
+      priceETB,
+      freeDelivery: body.freeDelivery === true,
+    });
     return res.json(result);
   });
 
@@ -354,6 +365,7 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
         price: number;
         pvPoints: number;
         imageUrl?: string;
+        freeDelivery?: boolean;
       };
       quantity: number;
     } => {
@@ -401,6 +413,7 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
             price: resolved.priceETB,
             pvPoints: item.product.pvPoints,
             imageUrl: item.product.imageUrl,
+            freeDelivery: resolved.freeDelivery,
           },
         });
       }

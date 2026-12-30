@@ -32,6 +32,20 @@ interface CustomerOrderTrackingViewProps {
   lang: Language;
 }
 
+const DISPUTE_REASONS: Record<OrderDisputeCase['reason'], { en: string; am: string }> = {
+  damaged_item: { en: 'Damaged item', am: 'የተበላሸ እቃ' },
+  wrong_item: { en: 'Wrong item delivered', am: 'የተሳሳተ እቃ' },
+  missing_units: { en: 'Missing units', am: 'የጎደለ ብዛት' },
+  quality_mismatch: { en: 'Quality mismatch', am: 'የጥራት ልዩነት' },
+  delayed_delivery: { en: 'Delayed delivery', am: 'የዘገየ ማድረስ' },
+};
+const DISPUTE_STATUS_EN: Record<OrderDisputeCase['status'], string> = {
+  open: 'Open', under_review: 'Under review', resolved_partial_refund: 'Partly refunded', resolved_full_refund: 'Refunded',
+};
+const DISPUTE_STATUS_AM: Record<OrderDisputeCase['status'], string> = {
+  open: 'ክፍት', under_review: 'በግምገማ ላይ', resolved_partial_refund: 'በከፊል ተመላሽ ተደርጓል', resolved_full_refund: 'ተመላሽ ተደርጓል',
+};
+
 export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps> = ({
   orders,
   initialOrderId,
@@ -65,7 +79,17 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
     }
   }, [initialOrderId]);
 
-  const selectedOrder = orders.find(o => o.id === selectedOrderId) || orders[0] || null;
+  const query = searchQuery.trim().toLowerCase();
+  // 0911…, +251 91 1… and 91 1… are the same number: compare digits without the prefix.
+  const phoneDigits = (value: string) => value.replace(/\D/g, '').replace(/^(251|0)/, '');
+  const queryDigits = /^[\d\s+()-]+$/.test(query) ? phoneDigits(query) : '';
+  const filteredOrders = orders.filter(o =>
+    o.id.toLowerCase().includes(query) ||
+    (queryDigits.length > 0 && phoneDigits(o.customerPhone).includes(queryDigits)) ||
+    o.items.some(i => i.name.toLowerCase().includes(query))
+  );
+  // Details always belong to an order that is in the list on the left.
+  const selectedOrder = filteredOrders.find(o => o.id === selectedOrderId) || filteredOrders[0] || null;
 
   useEffect(() => {
     setIsDisputeOpen(false);
@@ -137,12 +161,15 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
     }
   };
 
+  // Delivered, accepted, disputed and refunded orders have no next delivery stage.
+  const canAdvance = Boolean(selectedOrder) && ['confirmed', 'processing', 'dispatched', 'out_for_delivery'].includes(selectedOrder!.status);
+
   const handleAdvanceSimulation = () => {
-    if (!selectedOrder) return;
+    if (!selectedOrder || !canAdvance) return;
     setIsSimulatingAdvance(true);
     const steps: CustomerOrderStatus[] = ['confirmed', 'processing', 'dispatched', 'out_for_delivery', 'delivered'];
     const currentIdx = steps.indexOf(selectedOrder.status);
-    const nextIdx = (currentIdx + 1) % steps.length;
+    const nextIdx = Math.min(currentIdx + 1, steps.length - 1);
     const nextStatus = steps[nextIdx];
 
     setTimeout(() => {
@@ -167,7 +194,7 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
       id: createUniqueId('DSP').toUpperCase(),
       orderId: selectedOrder.id,
       reason: disputeReason,
-      notes: disputeNotes.trim() || 'Customer requested inspection and partial/full refund review.',
+      notes: disputeNotes.trim(),
       openedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       status: 'open',
     };
@@ -211,11 +238,6 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
     }
   };
 
-  const filteredOrders = orders.filter(o => 
-    o.id.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    o.customerPhone.includes(searchQuery) ||
-    o.items.some(i => i.name.toLowerCase().includes(searchQuery.toLowerCase()))
-  );
 
   return (
     <div className="space-y-6 pb-12 animate-in fade-in duration-200">
@@ -305,6 +327,11 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
             </div>
 
             <div className="space-y-2.5 max-h-[640px] overflow-y-auto pr-1">
+              {filteredOrders.length === 0 && orders.length > 0 && (
+                <p role="status" className="p-4 text-xs text-slate-600 dark:text-slate-400">
+                  {lang === 'am' ? 'ከፍለጋዎ ጋር የሚዛመድ ትዕዛዝ የለም።' : 'No orders match your search.'}
+                </p>
+              )}
               {filteredOrders.map((ord) => {
                 const isSelected = selectedOrder?.id === ord.id;
                 const statusColor = 
@@ -350,7 +377,7 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
 
                     <p className="text-xs font-bold line-clamp-1 text-slate-800 dark:text-slate-200">
                       {ord.items[0]?.name || 'Ter-Ter Item'}
-                      {ord.items.length > 1 && ` (+${ord.items.length - 1} more)`}
+                      {ord.items.length > 1 && ` (+${ord.items.length - 1}${lang === 'am' ? '' : ' more'})`}
                     </p>
 
                     <div className="flex items-center justify-between text-[11px] text-slate-400 mt-2 pt-2 border-t border-slate-100 dark:border-slate-800">
@@ -401,8 +428,8 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
                   <div className="flex items-center gap-2">
                     <button
                       onClick={handleAdvanceSimulation}
-                      disabled={isSimulatingAdvance}
-                      className="px-3.5 py-1.5 rounded-xl bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
+                      disabled={isSimulatingAdvance || !canAdvance}
+                      className="disabled:opacity-50 disabled:cursor-not-allowed px-3.5 py-1.5 rounded-xl bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-600 dark:text-indigo-400 border border-indigo-500/30 text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer"
                       title="Advance the sample order to preview status changes"
                     >
                       <RotateCw className={`w-3.5 h-3.5 ${isSimulatingAdvance ? 'animate-spin' : ''}`} />
@@ -552,7 +579,7 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
                     <div className="flex justify-between text-slate-500 dark:text-slate-400">
                       <span>{lang === 'am' ? 'ምሳሌያዊ የማድረሻ ዋጋ (አይከፈልም)' : 'Example delivery fee (not charged)'}:</span>
                       <span className="font-mono font-semibold text-slate-900 dark:text-slate-200">
-                        {selectedOrder.deliveryFeeETB === 0 ? (lang === 'am' ? 'ነፃ (ዲጂታል)' : 'FREE (Digital)') : `Br ${selectedOrder.deliveryFeeETB}`}
+                        {selectedOrder.deliveryFeeETB === 0 ? (selectedOrder.deliveryMethod === 'instant_digital' ? (lang === 'am' ? 'ነፃ (ዲጂታል)' : 'FREE (Digital)') : (lang === 'am' ? 'ነፃ' : 'FREE')) : `Br ${selectedOrder.deliveryFeeETB}`}
                       </span>
                     </div>
 
@@ -642,13 +669,15 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
                           <span>{lang === 'am' ? `የክርክር መዝገብ #${selectedOrder.disputeCase.id}` : `Dispute Case #${selectedOrder.disputeCase.id}`}</span>
                         </span>
                         <span className="px-2 py-0.5 rounded-full text-[10px] uppercase bg-rose-500/15 border border-rose-500/30">
-                          {selectedOrder.disputeCase.status}
+                          {(lang === 'am' ? DISPUTE_STATUS_AM : DISPUTE_STATUS_EN)[selectedOrder.disputeCase.status] ?? selectedOrder.disputeCase.status}
                         </span>
                       </div>
                       <p className="text-[11px] opacity-90">
-                        {lang === 'am' ? 'ምክንያት:' : 'Reason:'} <span className="font-mono font-semibold">{selectedOrder.disputeCase.reason}</span> · {selectedOrder.disputeCase.openedAt}
+                        {lang === 'am' ? 'ምክንያት:' : 'Reason:'} <span className="font-semibold">{DISPUTE_REASONS[selectedOrder.disputeCase.reason]?.[lang === 'am' ? 'am' : 'en'] ?? selectedOrder.disputeCase.reason}</span> · {selectedOrder.disputeCase.openedAt}
                       </p>
-                      <p className="text-[11px] opacity-85">{selectedOrder.disputeCase.notes}</p>
+                      <p className="text-[11px] opacity-85">{!selectedOrder.disputeCase.notes || selectedOrder.disputeCase.notes === 'Customer requested inspection and partial/full refund review.'
+                          ? (lang === 'am' ? 'ደንበኛው ምርመራና ተመላሽ ጠይቋል።' : 'Customer asked for an inspection and refund review.')
+                          : selectedOrder.disputeCase.notes}</p>
                     </div>
                   )}
 
@@ -675,11 +704,9 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
                             isDark ? 'bg-slate-900 border-slate-800 text-white' : 'bg-white border-slate-300 text-slate-900'
                           }`}
                         >
-                          <option value="damaged_item">{lang === 'am' ? 'የተበላሸ እቃ' : 'Damaged Item'}</option>
-                          <option value="wrong_item">{lang === 'am' ? 'የተሳሳተ እቃ' : 'Wrong Item Delivered'}</option>
-                          <option value="missing_units">{lang === 'am' ? 'የጎደለ ብዛት' : 'Missing Units'}</option>
-                          <option value="quality_mismatch">{lang === 'am' ? 'የጥራት ልዩነት' : 'Quality Mismatch'}</option>
-                          <option value="delayed_delivery">{lang === 'am' ? 'የዘገየ ማድረስ' : 'Delayed Delivery'}</option>
+                          {Object.entries(DISPUTE_REASONS).map(([value, label]) => (
+                            <option key={value} value={value}>{lang === 'am' ? label.am : label.en}</option>
+                          ))}
                         </select>
                       </div>
                       <div>
@@ -783,11 +810,11 @@ export const CustomerOrderTrackingView: React.FC<CustomerOrderTrackingViewProps>
                             <div>
                               <span className="text-[10px] text-slate-400 block font-sans">{lang === 'am' ? 'የደንበኛ ተመላሽ' : 'Customer Refund'}</span>
                               <strong className="text-indigo-500 text-xs">Br {refundPreview.totalCustomerRefundETB.toLocaleString()}</strong>
-                              <span className="block text-[9px] text-slate-400">{refundPreview.totalCustomerRefundSantim} santim</span>
+                              <span className="block text-[9px] text-slate-400">{refundPreview.totalCustomerRefundSantim} {lang === 'am' ? 'ሳንቲም' : 'santim'}</span>
                             </div>
                             <div>
                               <span className="text-[10px] text-slate-400 block font-sans">{lang === 'am' ? 'የተመለሱ ነጥቦች' : 'Loyalty Reversed'}</span>
-                              <strong className="text-amber-500 text-xs">-{refundPreview.loyaltyPointsReversed} pts</strong>
+                              <strong className="text-amber-500 text-xs">-{refundPreview.loyaltyPointsReversed} {lang === 'am' ? 'ነጥቦች' : 'pts'}</strong>
                             </div>
                             <div>
                               <span className="text-[10px] text-slate-400 block font-sans">{lang === 'am' ? 'የአጋር ኮሚሽን መመለስ' : 'Affiliate Clawback'}</span>

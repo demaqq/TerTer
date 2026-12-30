@@ -1,3 +1,4 @@
+import { listingHasFreeDelivery } from '../../server/freeDelivery';
 import React, { useEffect, useState, useRef } from 'react';
 import {
   X,
@@ -205,6 +206,7 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
           category,
           inStock: parsedSeats,
           safetyCertified,
+          freeDelivery: listingHasFreeDelivery({ freeDelivery, deliveryOption }),
         }),
       });
 
@@ -238,7 +240,7 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
         verificationStatus: validation.verificationStatus,
         curatorBadge: 'Ter-Ter Demo Listing',
         deliveryOption: deliveryOption,
-        freeDelivery: freeDelivery || deliveryOption === 'Free Delivery' || deliveryOption === 'Instant Download' || deliveryOption === 'Digital Ticket Pass' || deliveryOption === 'Live Stream Access',
+        freeDelivery: listingHasFreeDelivery({ freeDelivery, deliveryOption }),
         safetyCertified: true,
         isHarmfulScreened: validation.isHarmfulScreened,
         warrantyPeriod: warranty || 'Demo listing; no buyer protection configured',
@@ -672,7 +674,7 @@ export const AdvancedAddOfferingModal: React.FC<AdvancedAddOfferingModalProps> =
               <label className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-emerald-500 font-semibold cursor-pointer">
                 <input
                   type="checkbox"
-                  checked={freeDelivery || deliveryOption === 'Free Delivery' || deliveryOption === 'Instant Download' || deliveryOption === 'Digital Ticket Pass' || deliveryOption === 'Live Stream Access'}
+                  checked={listingHasFreeDelivery({ freeDelivery, deliveryOption })}
                   onChange={(e) => setFreeDelivery(e.target.checked)}
                   className="accent-emerald-500 cursor-pointer"
                 />
