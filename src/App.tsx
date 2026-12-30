@@ -43,6 +43,7 @@ import { copyText } from './utils/clipboard';
 import { readStoredArray, sanitizeSafeMediaUrl, createUniqueId } from './utils/guards';
 import { isStoredOrder, mergeSavedProfile } from './utils/savedProfile';
 import { isStoredProduct, readLocalListings, saveLocalListing } from './utils/localListings';
+import { withPriceBackedClaims } from './utils/listingClaims';
 import { clearPersonalStorage } from './utils/signOutCleanup';
 import { ViewSkeleton, toViewSkeletonVariant } from './components/ViewSkeleton';
 
@@ -836,7 +837,7 @@ export default function App() {
           const fallback = INITIAL_PRODUCTS.find(p => p.id === docId);
           const localImg = fallback?.imageUrl || LOCAL_PRODUCT_IMAGE_BY_TYPE[raw.productType] || LOCAL_PRODUCT_IMAGE_BY_TYPE.physical;
           const cleanImageUrl = sanitizeSafeMediaUrl(raw.imageUrl, localImg);
-          return {
+          const merged: ProductItem = {
             ...fallback,
             ...raw,
             id: docId,
@@ -845,6 +846,8 @@ export default function App() {
               ? raw.images.map(u => sanitizeSafeMediaUrl(u, cleanImageUrl))
               : fallback?.images,
           };
+          // Seller listings: show only the PV and sale badge their price supports.
+          return fallback ? merged : withPriceBackedClaims(merged);
         };
         setProducts(prev => {
           const map = new Map(prev.map(p => [p.id, p]));
