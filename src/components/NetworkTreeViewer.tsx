@@ -21,6 +21,7 @@ import {
 import { DownlineMember, AffiliateUser, RankTier } from '../types';
 import { Language } from '../utils/translations';
 import { createUniqueId } from '../utils/guards';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 
 interface NetworkTreeViewerProps {
   currentUser: AffiliateUser;
@@ -84,6 +85,9 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
   const [newMemberRank, setNewMemberRank] = useState<RankTier>('Silver');
   const [newMemberPV, setNewMemberPV] = useState<number>(5000);
   const [newMemberSponsor] = useState<string>(currentUser.name);
+
+  useEscapeKey(isAddPromoterModalOpen, () => setIsAddPromoterModalOpen(false));
+  useEscapeKey(selectedMember !== null, () => setSelectedMember(null));
 
   const handleDrilldown = (member: DownlineMember) => {
     setDrilldownStack(prev => [...prev, { id: member.id, name: member.name, avatar: member.avatar, rank: member.rank }]);
@@ -285,7 +289,7 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
           </div>
           <div className="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium mt-1 flex items-center gap-1">
             <CheckCircle2 className="w-3 h-3" />
-            <span>{tiersGrouped[1]?.length || 0} {L('frontline directs', 'ቀጥተኛ አባላት')}</span>
+            <span>{teamMembers.filter(m => m.tier === 1).length} {L('frontline directs', 'ቀጥተኛ አባላት')}</span>
           </div>
         </div>
 
@@ -481,13 +485,15 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
             return (
               <div key={lvl} className="space-y-3">
                 {/* Tier Level Ribbon */}
-                <div 
+                <button
+                  type="button"
+                  aria-expanded={!isCollapsed}
                   onClick={() => toggleTierCollapse(lvl)}
-                  className={`p-3 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
+                  className={`w-full text-left p-3 rounded-xl border flex items-center justify-between cursor-pointer transition-all ${
                     isDark ? 'bg-slate-900/90 border-slate-800 hover:border-slate-700' : 'bg-white border-slate-200 hover:border-slate-300'
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <span className="flex items-center gap-2">
                     <span className={`w-3 h-3 rounded-full ${
                       lvl === 1 ? 'bg-indigo-500' :
                       lvl === 2 ? 'bg-purple-500' :
@@ -500,13 +506,13 @@ export const NetworkTreeViewer: React.FC<NetworkTreeViewerProps> = ({
                     <span className="text-[10px] font-mono text-slate-400">
                       ({members.length} {lang === 'am' ? 'አባላት' : members.length === 1 ? 'Member' : 'Members'})
                     </span>
-                  </div>
+                  </span>
 
-                  <div className="flex items-center gap-2 text-xs font-bold text-indigo-400">
+                  <span className="flex items-center gap-2 text-xs font-bold text-indigo-400">
                     <span>{isCollapsed ? L('Expand tier', 'ደረጃውን ዘርጋ') : L('Collapse tier', 'ደረጃውን ሰብስብ')}</span>
                     {isCollapsed ? <ChevronDown className="w-4 h-4" /> : <ChevronUp className="w-4 h-4" />}
-                  </div>
-                </div>
+                  </span>
+                </button>
 
                 {/* Tier Cards Grid */}
                 {!isCollapsed && (

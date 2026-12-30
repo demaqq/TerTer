@@ -20,6 +20,7 @@ import { ProductItem, UserMode } from '../types';
 import { Language, translations } from '../utils/translations';
 import { localizeDeliveryOption, localizeSellerName, localizeCategory } from '../utils/displayText';
 import { copyText } from '../utils/clipboard';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { apiFetch } from '../utils/apiClient';
 import { SUPPORT_TELEGRAM_URL } from '../utils/support';
 
@@ -69,15 +70,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [justAdded, setJustAdded] = useState(false);
   const [pricingPreview, setPricingPreview] = useState<ProductPricingPreview | null>(null);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(isOpen, onClose);
 
   // Reset internal states when product changes
   useEffect(() => {

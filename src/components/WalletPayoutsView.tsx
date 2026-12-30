@@ -24,6 +24,7 @@ const EarningsProjectionModal = React.lazy(() =>
 );
 import { Language, translations } from '../utils/translations';
 import { copyText } from '../utils/clipboard';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { apiFetch } from '../utils/apiClient';
 import type { AccountSettingsTab } from './AccountSettingsModal';
 
@@ -222,15 +223,9 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
     }
   };
 
-  // Close the payout modal with Escape and clear any pending auto-close timer on unmount.
-  useEffect(() => {
-    if (!isPayoutModalOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isSubmitting) setIsPayoutModalOpen(false);
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [isPayoutModalOpen, isSubmitting]);
+  useEscapeKey(isPayoutModalOpen, () => {
+    if (!isSubmitting) setIsPayoutModalOpen(false);
+  });
 
   useEffect(() => () => {
     if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
@@ -531,7 +526,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
           </div>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 text-xs">
           
           {/* Auto Payout Toggle */}
           <div className={`p-4 rounded-xl border flex items-center justify-between ${
@@ -603,7 +598,7 @@ export const WalletPayoutsView: React.FC<WalletPayoutsViewProps> = ({
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
               {/* Telebirr Card */}
               <div className={`p-3 rounded-xl border space-y-1 ${
                 isDark ? 'bg-slate-900 border-indigo-500/30' : 'bg-white border-indigo-200'

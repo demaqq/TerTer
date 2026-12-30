@@ -80,7 +80,7 @@ export const ProductSalesTrendsChart: React.FC<ProductSalesTrendsChartProps> = (
         </div>
 
         {/* Product selector dropdown */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 min-w-0">
           <label className={`text-xs font-semibold ${isDark ? 'text-slate-300' : 'text-slate-700'}`}>
             {t.selectProductForTrend}
           </label>
@@ -88,7 +88,7 @@ export const ProductSalesTrendsChart: React.FC<ProductSalesTrendsChartProps> = (
             aria-label={lang === 'am' ? 'የሚታየው ምርት' : 'Product to show'}
             value={selectedProductId}
             onChange={(e) => setSelectedProductId(e.target.value)}
-            className={`text-xs font-semibold border rounded-xl px-3 py-1.5 focus:outline-none focus:border-indigo-500 ${
+            className={`min-w-0 max-w-full sm:max-w-[260px] text-xs font-semibold border rounded-xl px-3 py-1.5 focus:outline-none focus:border-indigo-500 ${
               isDark 
                 ? 'bg-slate-950 border-slate-800 text-indigo-300' 
                 : 'bg-slate-50 border-slate-300 text-indigo-700'

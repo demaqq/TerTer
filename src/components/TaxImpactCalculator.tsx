@@ -1,11 +1,12 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Calculator,
   Wallet,
   Info
 } from 'lucide-react';
 import { Language } from '../utils/translations';
-import { apiFetch } from '../utils/apiClient';
+import { useServerCalculation } from '../hooks/useServerCalculation';
+import { CalculationError } from './CalculationError';
 
 interface TaxImpactCalculatorProps {
   isDark?: boolean;
@@ -20,44 +21,25 @@ interface TaxScenarioResult {
   differenceBetweenExamplesETB: number;
 }
 
+const INITIAL_SCENARIO: TaxScenarioResult = {
+  grossETB: 50000,
+  whtTaxRate: 20,
+  whtTaxETB: 10000,
+  netLiquidPayoutETB: 40000,
+  differenceBetweenExamplesETB: 9000,
+};
+
 export const TaxImpactCalculator: React.FC<TaxImpactCalculatorProps> = ({
   isDark = true,
   lang = 'en',
 }) => {
   const [inputAmount, setInputAmount] = useState<number>(50000);
   const [taxRateMode, setTaxRateMode] = useState<20 | 2>(20);
-  const [scenario, setScenario] = useState<TaxScenarioResult>({
-    grossETB: 50000,
-    whtTaxRate: 20,
-    whtTaxETB: 10000,
-    netLiquidPayoutETB: 40000,
-    differenceBetweenExamplesETB: 9000,
-  });
-
-  useEffect(() => {
-    let active = true;
-    const safeInput = Number.isFinite(inputAmount) && inputAmount >= 0 ? inputAmount : 0;
-
-    apiFetch<TaxScenarioResult>('/api/tax/scenario', {
-      method: 'POST',
-      body: JSON.stringify({
-        inputAmount: safeInput,
-        taxRateMode,
-      }),
-    })
-      .then(result => {
-        if (active) {
-          setScenario(result);
-        }
-      })
-      .catch(() => {
-        // Retain last valid server calculation on transient network error
-      });
-
-    return () => {
-      active = false;
-    };
-  }, [inputAmount, taxRateMode]);
+  const { data: scenario, failed, retry } = useServerCalculation<TaxScenarioResult>(
+    '/api/tax/scenario',
+    { inputAmount: Number.isFinite(inputAmount) && inputAmount >= 0 ? inputAmount : 0, taxRateMode },
+    INITIAL_SCENARIO
+  );
 
   const presetsETB = [10000, 25000, 50000, 100000, 250000, 500000];
 
@@ -102,6 +84,8 @@ export const TaxImpactCalculator: React.FC<TaxImpactCalculatorProps> = ({
           {lang === 'am' ? 'የኢትዮጵያ ብር (ETB)' : 'Ethiopian Birr (Br)'}
         </div>
       </div>
+
+      {failed && <CalculationError lang={lang} onRetry={retry} />}
 
       {/* Interactive Controls & Sliders Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
@@ -167,17 +151,17 @@ export const TaxImpactCalculator: React.FC<TaxImpactCalculatorProps> = ({
           {/* Range Slider */}
           <div className="pt-1">
             <div className={`flex justify-between text-[11px] font-mono mb-1 ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-              <span>1k Br</span>
+              <span>0 Br</span>
               <span>500k Br</span>
               <span>1M Br</span>
             </div>
             <input
               aria-label={lang === 'am' ? 'የሚጠበቅ ጠቅላላ ገቢ ማንሸራተቻ' : 'Projected gross earnings slider'}
               type="range"
-              min={1000}
+              min={0}
               max={1000000}
-              step={5000}
-              value={scenario.grossETB}
+              step={1000}
+              value={Math.min(inputAmount, 1000000)}
               onChange={(e) => setInputAmount(Number(e.target.value))}
               className={`w-full accent-amber-500 cursor-pointer h-2 rounded-lg ${isDark ? 'bg-slate-800' : 'bg-slate-200'}`}
             />

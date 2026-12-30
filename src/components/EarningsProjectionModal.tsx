@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   X,
   Calculator,
@@ -6,7 +6,8 @@ import {
 } from 'lucide-react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { Language, translations } from '../utils/translations';
-import { apiFetch } from '../utils/apiClient';
+import { useServerCalculation } from '../hooks/useServerCalculation';
+import { CalculationError } from './CalculationError';
 
 interface EarningsProjectionModalProps {
   isOpen: boolean;
@@ -66,33 +67,18 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
   const [monthlyVolumePerMember, setMonthlyVolumePerMember] = useState<number>(2500);
   const [presetKey, setPresetKey] = useState<ScenarioPresetKey | undefined>('halving');
   const [customRatesPercent, setCustomRatesPercent] = useState<number[] | undefined>(undefined);
-  const [scenario, setScenario] = useState<UnilevelScenarioResult>(DEFAULT_SCENARIO);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    let active = true;
-
-    apiFetch<UnilevelScenarioResult>('/api/commissions/scenario', {
-      method: 'POST',
-      body: JSON.stringify({
-        directRecruits,
-        duplicationFactor,
-        monthlyVolumePerMemberETB: monthlyVolumePerMember,
-        presetKey,
-        customRatesPercent: presetKey ? undefined : customRatesPercent,
-      }),
-    })
-      .then(result => {
-        if (active) {
-          setScenario(result);
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      active = false;
-    };
-  }, [isOpen, directRecruits, duplicationFactor, monthlyVolumePerMember, presetKey, customRatesPercent]);
+  const { data: scenario, failed, retry } = useServerCalculation<UnilevelScenarioResult>(
+    '/api/commissions/scenario',
+    {
+      directRecruits,
+      duplicationFactor,
+      monthlyVolumePerMemberETB: monthlyVolumePerMember,
+      presetKey,
+      customRatesPercent: presetKey ? undefined : customRatesPercent,
+    },
+    DEFAULT_SCENARIO,
+    isOpen
+  );
 
   const handleRateChange = (index: number, val: number) => {
     const baseRates = customRatesPercent ?? scenario.levelRates;
@@ -110,6 +96,8 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
   if (!isOpen) return null;
 
   const displayedRates = customRatesPercent ?? scenario.levelRates;
+  const capPercent = scenario.affiliatePoolCapPercent;
+  const isOverCap = capPercent > 0 && displayedRates.reduce((sum, rate) => sum + rate, 0) > capPercent + 0.001;
 
   return (
     <div role="dialog" aria-modal="true" aria-label={lang === 'am' ? 'የገቢ ትንበያ' : 'Earnings projection'} className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-3 transition-all ${
@@ -151,6 +139,7 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
 
         {/* Scrollable Content Body */}
         <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3.5 text-xs">
+          {failed && <CalculationError lang={lang} onRetry={retry} />}
           
           {/* Anti-Inflation Split Bar */}
           <div className={`p-4 rounded-xl border space-y-3 ${
@@ -424,6 +413,14 @@ export const EarningsProjectionModal: React.FC<EarningsProjectionModalProps> = (
                 </tbody>
               </table>
             </div>
+            {isOverCap && (
+              <p role="status" className="mt-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                {L(
+                  `All levels together can pay at most ${capPercent.toFixed(2)}%. Rates used here, levels 1 to 7: ${scenario.levelRates.map(r => `${Number(r.toFixed(3))}%`).join(', ')}.`,
+                  `ሁሉም ደረጃዎች በአንድ ላይ ቢበዛ ${capPercent.toFixed(2)}% መክፈል ይችላሉ። እዚህ የተጠቀምነው ከደረጃ 1 እስከ 7፦ ${scenario.levelRates.map(r => `${Number(r.toFixed(3))}%`).join('፣ ')}።`
+                )}
+              </p>
+            )}
           </div>
 
         </div>

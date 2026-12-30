@@ -39,7 +39,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({
         className={isDark ? 'text-indigo-400' : 'text-[#a14d30]'}
       />
       {showText && (
-        <span className="flex flex-col leading-none text-left">
+        <span className="flex flex-col leading-none text-left max-[379px]:[header_&]:hidden">
           <span
             className={`text-base sm:text-lg font-bold tracking-tight font-display ${
               isDark ? 'text-white' : 'text-slate-950'

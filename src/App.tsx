@@ -41,6 +41,7 @@ import { apiFetch, setAuthTokenProvider } from './utils/apiClient';
 import { IS_STATIC_DEMO } from './utils/staticDemo';
 import { copyText } from './utils/clipboard';
 import { readStoredArray, sanitizeSafeMediaUrl, createUniqueId } from './utils/guards';
+import { isStoredOrder, mergeSavedProfile } from './utils/savedProfile';
 import { isStoredProduct, readLocalListings, saveLocalListing } from './utils/localListings';
 import { ViewSkeleton, toViewSkeletonVariant } from './components/ViewSkeleton';
 
@@ -251,23 +252,14 @@ export default function App() {
     try {
       const savedUser = localStorage.getItem('nexus_user_profile');
       if (savedUser) {
-        const parsed = JSON.parse(savedUser);
-        const parsedWallet = parsed?.wallet || {};
+        const profile = mergeSavedProfile(INITIAL_USER, JSON.parse(savedUser));
         // The guest demo profile always uses the built-in demo id.
-        parsed.id = INITIAL_USER.id;
-        const sanitizedMethod = VALID_ET_PAYOUT_METHODS.has(parsedWallet.defaultPayoutMethod)
-          ? parsedWallet.defaultPayoutMethod
-          : INITIAL_USER.wallet.defaultPayoutMethod;
-        return withDemoWallet({
-          ...INITIAL_USER,
-          ...parsed,
-          wallet: {
-            ...INITIAL_USER.wallet,
-            ...parsedWallet,
-            defaultPayoutMethod: sanitizedMethod,
-          },
-          avatar: sanitizeLocalImg(parsed?.avatar, INITIAL_USER.avatar || DEFAULT_LOCAL_AVATAR),
-        });
+        profile.id = INITIAL_USER.id;
+        profile.avatar = sanitizeLocalImg(profile.avatar, INITIAL_USER.avatar || DEFAULT_LOCAL_AVATAR);
+        if (!VALID_ET_PAYOUT_METHODS.has(profile.wallet.defaultPayoutMethod)) {
+          profile.wallet.defaultPayoutMethod = INITIAL_USER.wallet.defaultPayoutMethod;
+        }
+        return withDemoWallet(profile);
       }
     } catch (e) {}
     return withDemoWallet(INITIAL_USER);
@@ -366,7 +358,7 @@ export default function App() {
   }, [activeTab, userMode, changeUserMode]);
 
   const [customerOrders, setCustomerOrders] = useState<CustomerOrder[]>(() => {
-    const stored = readStoredArray('nexus_customer_orders', INITIAL_CUSTOMER_ORDERS);
+    const stored = readStoredArray<CustomerOrder>('nexus_customer_orders', INITIAL_CUSTOMER_ORDERS, isStoredOrder);
     return stored.map(order => ({
       ...order,
       items: Array.isArray(order.items)
@@ -1282,6 +1274,15 @@ export default function App() {
         autoPayoutThreshold: threshold
       }
     }));
+    try {
+      const saved = JSON.parse(localStorage.getItem('nexus_user_profile') || '{}');
+      localStorage.setItem('nexus_user_profile', JSON.stringify({
+        ...saved,
+        wallet: { ...saved.wallet, autoPayoutEnabled: enabled, autoPayoutThreshold: threshold },
+      }));
+    } catch {
+      // Storage full or unavailable: the choice still applies until the page is closed.
+    }
 
     if (firebaseUser && isEmailVerified) {
       const [firebase, firestore] = await Promise.all([

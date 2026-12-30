@@ -15,6 +15,7 @@ import {
   LogIn,
 } from 'lucide-react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { isValidEthiopianPhone } from '../../server/phone';
 import type { FirebaseUser } from '../firebase';
 import { AffiliateUser } from '../types';
 import { Language } from '../utils/translations';
@@ -156,6 +157,15 @@ export const AccountSettingsModal: React.FC<AccountSettingsModalProps> = ({
       setStatusBanner({
         type: 'error',
         text: isAm ? 'እባክዎ ስምዎን ያስገቡ።' : 'Display name cannot be empty.',
+      });
+      return;
+    }
+    if (![phone, telebirrNumber, ebirrNumber].every(isValidEthiopianPhone)) {
+      setStatusBanner({
+        type: 'error',
+        text: isAm
+          ? 'ትክክለኛ የኢትዮጵያ ስልክ ቁጥር ያስገቡ (ለምሳሌ +251 91 123 4567)።'
+          : 'Enter a valid Ethiopian phone number (for example +251 91 123 4567).',
       });
       return;
     }

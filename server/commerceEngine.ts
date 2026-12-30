@@ -1,3 +1,4 @@
+import { isValidEthiopianPhone } from './phone.ts';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
 import { calculateVoucherDiscountETB, type VoucherTerms } from './voucherMath.ts';
 import type {
@@ -320,11 +321,7 @@ export function allocateDiscountSantim(lineSantimTotals: number[], totalDiscount
   return allocations;
 }
 
-export function isValidEthiopianPhone(rawPhone?: string): boolean {
-  if (!rawPhone || !rawPhone.trim()) return true;
-  const compact = rawPhone.replace(/[\s()-]/g, '');
-  return /^(\+?251|0)?[79]\d{8}$/.test(compact);
-}
+export { isValidEthiopianPhone };
 
 export function sanitizeHandle(rawHandle?: string): string | undefined {
   if (!rawHandle) return undefined;
