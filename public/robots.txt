@@ -1,5 +1,5 @@
 User-agent: *
 Allow: /
+Disallow: /api/
 
-# Nexus MLM & P2P Affiliate Network
-# No restricted paths; all public content is crawlable.
+# The Node server (server.ts) answers /robots.txt itself and adds the Sitemap line from APP_URL.

@@ -43,6 +43,8 @@ import { useEscapeKey } from '../hooks/useEscapeKey';
 import { ProductItem, CartItem, AffiliateUser, ProductType, UserMode, CustomerOrder, CheckoutSimulationResponse, CircleProfile, CircleRecommendation } from '../types';
 import { Language, translations } from '../utils/translations';
 import { localizeDeliveryOption, localizeEta, localizeSellerName } from '../utils/displayText';
+import { applyHeadMeta } from '../utils/headMeta';
+import { homeMeta, productMeta, sellerMeta } from '../utils/seo';
 import { LOCAL_PRODUCT_IMAGE_BY_TYPE } from '../data/mockData';
 import { useCommerceConfig } from '../hooks/useCommerceConfig';
 import { ApiError, apiFetch } from '../utils/apiClient';
@@ -264,10 +266,38 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     if (!shared) return;
     sharedProductIdRef.current = null;
     setSelectedProductForDetail(shared);
+  }, [products]);
+
+  // A seller's page (?seller=<name>) shows the shop filtered to that seller, once their items have loaded.
+  const sharedSellerRef = useRef(new URLSearchParams(window.location.search).get('seller'));
+  useEffect(() => {
+    if (!sharedSellerRef.current) return;
+    if (!products.some(p => p.sellerName === sharedSellerRef.current)) return;
+    setSelectedSeller(sharedSellerRef.current);
+    sharedSellerRef.current = null;
+  }, [products]);
+
+  // The address names the open product or the chosen seller, so it can be shared and has its own
+  // title, description and structured data for search engines and link previews.
+  useEffect(() => {
     const url = new URL(window.location.href);
     url.searchParams.delete('offering');
-    window.history.replaceState(window.history.state, '', url);
-  }, [products]);
+    url.searchParams.delete('seller');
+    if (selectedProductForDetail) url.searchParams.set('offering', selectedProductForDetail.id);
+    else if (selectedSeller !== 'all') url.searchParams.set('seller', selectedSeller);
+    // Keep the link's own offering/seller until it has been opened, in case products are still loading.
+    if (!selectedProductForDetail && sharedProductIdRef.current) url.searchParams.set('offering', sharedProductIdRef.current);
+    if (selectedSeller === 'all' && sharedSellerRef.current) url.searchParams.set('seller', sharedSellerRef.current);
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
+
+    if (selectedProductForDetail) {
+      applyHeadMeta(productMeta(selectedProductForDetail, lang, window.location.origin));
+    } else if (selectedSeller !== 'all') {
+      applyHeadMeta(sellerMeta(selectedSeller, localizeSellerName(selectedSeller, lang), lang));
+    } else {
+      applyHeadMeta(homeMeta(lang));
+    }
+  }, [selectedProductForDetail, selectedSeller, lang]);
 
   // Cart Popup Toast Notification State
   const [cartToast, setCartToast] = useState<{
