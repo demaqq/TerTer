@@ -43,6 +43,7 @@ import { copyText } from './utils/clipboard';
 import { readStoredArray, sanitizeSafeMediaUrl, createUniqueId } from './utils/guards';
 import { isStoredOrder, mergeSavedProfile } from './utils/savedProfile';
 import { isStoredProduct, readLocalListings, saveLocalListing } from './utils/localListings';
+import { clearPersonalStorage } from './utils/signOutCleanup';
 import { ViewSkeleton, toViewSkeletonVariant } from './components/ViewSkeleton';
 
 // Firebase Auth & Firestore imports (type-only to keep Firebase strictly async-loaded)
@@ -605,12 +606,39 @@ export default function App() {
     setActiveTab('marketplace');
   };
 
+  // What one signed-in person did on this device; cleared when they sign out (here or in another
+  // tab), so the next person on a shared phone sees none of it: payout notices carry account numbers.
+  const resetPersonalState = useCallback(() => {
+    loadedUidRef.current = null;
+    placeholderUidRef.current = null;
+    setFirebaseUser(null);
+    setIsEmailVerified(false);
+    setAuthEmail(null);
+    setSyncedFirestoreUserId(null);
+    setCurrentUser(withDemoWallet(INITIAL_USER));
+    setCart([]);
+    setTransactions(INITIAL_TRANSACTIONS);
+    setPayouts(INITIAL_PAYOUTS);
+    setCustomerOrders(INITIAL_CUSTOMER_ORDERS);
+    setCustomerReviews(INITIAL_CUSTOMER_REVIEWS);
+    setWishlist([]);
+    setNotifications(INITIAL_NOTIFICATIONS);
+    setCurrentPushNotification(null);
+    setTrackedOrderId(undefined);
+    clearPersonalStorage(localStorage);
+  }, []);
+
   const syncFirebaseUserProfile = useCallback(async (user: FirebaseUser | null, isCancelled?: () => boolean) => {
     setFirebaseUser(user);
     setIsEmailVerified(Boolean(user?.emailVerified));
     setAuthEmail(user?.email ?? null);
 
     if (!user) {
+      // Signed out somewhere else (another tab, or the session ended): don't keep their account on screen.
+      if (loadedUidRef.current || placeholderUidRef.current) {
+        resetPersonalState();
+        return;
+      }
       loadedUidRef.current = null;
       placeholderUidRef.current = null;
       setSyncedFirestoreUserId(null);
@@ -758,7 +786,7 @@ export default function App() {
         setCurrentUser(withDemoWallet(createEmptyAffiliateUser(user)));
       }
     }
-  }, []);
+  }, [resetPersonalState]);
 
   // Firebase Auth State Listener & Firestore User Sync
   useEffect(() => {
@@ -874,29 +902,7 @@ export default function App() {
     } catch (error) {
       console.error('Sign-out error:', error);
     } finally {
-      loadedUidRef.current = null;
-      placeholderUidRef.current = null;
-      setFirebaseUser(null);
-      setIsEmailVerified(false);
-      setAuthEmail(null);
-      setSyncedFirestoreUserId(null);
-      setCurrentUser(withDemoWallet(INITIAL_USER));
-      setCart([]);
-      setTransactions(INITIAL_TRANSACTIONS);
-      setPayouts(INITIAL_PAYOUTS);
-      setCustomerOrders(INITIAL_CUSTOMER_ORDERS);
-      setTrackedOrderId(undefined);
-      try {
-        localStorage.removeItem('nexus_auth_session');
-        localStorage.removeItem('nexus_user_profile');
-        localStorage.removeItem('nexus_customer_orders');
-        localStorage.removeItem('nexus_cart');
-        localStorage.removeItem('nexus_customer_reviews');
-        localStorage.removeItem('nexus_customer_wishlist');
-        Object.keys(localStorage)
-          .filter(key => key.startsWith('nexus_snapshots_'))
-          .forEach(key => localStorage.removeItem(key));
-      } catch (e) {}
+      resetPersonalState();
     }
   };
 
