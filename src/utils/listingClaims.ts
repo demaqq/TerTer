@@ -4,28 +4,44 @@ import type { ProductItem } from '../types';
 // which decides the PV a purchase actually adds.
 export const LISTING_PV_MULTIPLIER = 0.85;
 
+/** Highest price or crossed-out price a listing may carry (same limit as firestore.rules). */
+const MAX_LISTING_PRICE_ETB = 10_000_000;
+
 /** The PV a purchase of one unit at this price earns (same rounding as the server). */
 export function listingPV(priceETB: number): number {
   return Number.isFinite(priceETB) && priceETB > 0 ? Math.round(priceETB * LISTING_PV_MULTIPLIER) : 0;
 }
 
 /**
+ * The PV and sale fields a listing at this price may carry: PV from the price (as at checkout), and a
+ * crossed-out price and sale percentage only when the crossed-out price is higher. Firestore rules
+ * check the same thing when a listing is written (see isValidProduct in firestore.rules).
+ */
+export function priceBackedListingFields(
+  priceETB: number,
+  originalPriceETB?: number,
+): { pvPoints: number; originalPrice?: number; discountPercent?: number } {
+  const pvPoints = listingPV(priceETB);
+  if (
+    typeof originalPriceETB === 'number' &&
+    Number.isFinite(originalPriceETB) &&
+    originalPriceETB > priceETB &&
+    originalPriceETB <= MAX_LISTING_PRICE_ETB &&
+    priceETB > 0
+  ) {
+    const discountPercent = Math.round(((originalPriceETB - priceETB) / originalPriceETB) * 100);
+    if (discountPercent > 0) return { pvPoints, originalPrice: originalPriceETB, discountPercent };
+  }
+  return { pvPoints };
+}
+
+/**
  * A seller listing read from Firestore carries numbers the seller wrote themselves. Show only what
- * the price supports: PV comes from the price (as at checkout), and a sale badge only from a
- * crossed-out price that is higher than the current one. A seller can't advertise "+10,000,000 PV"
- * or "-90%" with nothing behind it.
+ * the price supports, so a seller can't advertise "+10,000,000 PV" or "-90%" with nothing behind it.
  */
 export function withPriceBackedClaims<T extends ProductItem>(product: T): T {
-  const next: T = { ...product, pvPoints: listingPV(product.price) };
-  const original = product.originalPrice;
-  if (typeof original === 'number' && Number.isFinite(original) && original > product.price && product.price > 0) {
-    const percent = Math.round(((original - product.price) / original) * 100);
-    if (percent > 0) {
-      next.discountPercent = percent;
-      return next;
-    }
-  }
+  const next: T = { ...product };
   delete next.originalPrice;
   delete next.discountPercent;
-  return next;
+  return { ...next, ...priceBackedListingFields(product.price, product.originalPrice) };
 }

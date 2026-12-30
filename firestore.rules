@@ -112,11 +112,22 @@ service cloud.firestore {
         ] &&
         data.category is string && data.category.size() > 0 && data.category.size() <= 80 &&
         data.price is number && data.price > 0 && data.price <= 10000000 &&
-        (!('originalPrice' in data) || (data.originalPrice is number && data.originalPrice > 0 && data.originalPrice <= 10000000)) &&
-        (!('discountPercent' in data) || (data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 100)) &&
+        // A crossed-out price must be higher than the price, and a sale percentage needs one and must
+        // match it (rounded either way), so a listing can't claim "-90%" with nothing behind it.
+        (!('originalPrice' in data) || (data.originalPrice is number && data.originalPrice > data.price && data.originalPrice <= 10000000)) &&
+        (!('discountPercent' in data) || (
+          'originalPrice' in data &&
+          data.discountPercent is number &&
+          data.discountPercent >= math.floor((data.originalPrice - data.price) * 100 / data.originalPrice) &&
+          data.discountPercent <= math.ceil((data.originalPrice - data.price) * 100 / data.originalPrice)
+        )) &&
         (!('isNew' in data) || data.isNew is bool) &&
         (!('addedAt' in data) || (data.addedAt is string && data.addedAt.size() <= 64)) &&
-        data.pvPoints is number && data.pvPoints >= 0 && data.pvPoints <= 10000000 &&
+        // PV is set by the price: price x 0.85, rounded (PRODUCT_PV_MULTIPLIER in server/commerceEngine.ts
+        // and LISTING_PV_MULTIPLIER in src/utils/listingClaims.ts; change all three together).
+        data.pvPoints is number &&
+        data.pvPoints >= math.floor(data.price * 0.85) &&
+        data.pvPoints <= math.ceil(data.price * 0.85) &&
         data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 1 &&
         data.description is string && data.description.size() <= 5000 &&
         (!('descriptionAm' in data) || (data.descriptionAm is string && data.descriptionAm.size() <= 5000)) &&

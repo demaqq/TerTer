@@ -43,7 +43,7 @@ import { copyText } from './utils/clipboard';
 import { readStoredArray, sanitizeSafeMediaUrl, createUniqueId } from './utils/guards';
 import { isStoredOrder, mergeSavedProfile } from './utils/savedProfile';
 import { isStoredProduct, readLocalListings, saveLocalListing } from './utils/localListings';
-import { withPriceBackedClaims } from './utils/listingClaims';
+import { priceBackedListingFields, withPriceBackedClaims } from './utils/listingClaims';
 import { clearPersonalStorage } from './utils/signOutCleanup';
 import { ViewSkeleton, toViewSkeletonVariant } from './components/ViewSkeleton';
 
@@ -965,24 +965,25 @@ export default function App() {
           : undefined;
         const safeCity = (newProd.city || newProd.origin?.split(',')[0] || 'Addis Ababa').trim().slice(0, 100);
 
+        const price = Math.min(10000000, Math.max(1, Number(newProd.price) || 1));
+        // PV and any sale badge follow from the price; Firestore rules refuse anything else.
+        const claims = priceBackedListingFields(
+          price,
+          newProd.originalPrice,
+        );
+
         const rawPayload: Record<string, unknown> = {
           id: newProd.id.slice(0, 128),
           name: (newProd.name || 'Untitled Offering').trim().slice(0, 200),
           nameAm: newProd.nameAm ? newProd.nameAm.slice(0, 200) : undefined,
           productType: newProd.productType,
           category: (newProd.category || 'General Goods').slice(0, 80),
-          price: Math.min(10000000, Math.max(1, Number(newProd.price) || 1)),
-          originalPrice:
-            typeof newProd.originalPrice === 'number' && newProd.originalPrice > 0
-              ? Math.min(10000000, newProd.originalPrice)
-              : undefined,
-          discountPercent:
-            typeof newProd.discountPercent === 'number' && newProd.discountPercent >= 0
-              ? Math.min(100, newProd.discountPercent)
-              : undefined,
+          price,
+          originalPrice: claims.originalPrice,
+          discountPercent: claims.discountPercent,
           isNew: typeof newProd.isNew === 'boolean' ? newProd.isNew : true,
           addedAt: (newProd.addedAt || new Date().toISOString()).slice(0, 64),
-          pvPoints: Math.min(10000000, Math.max(0, Number(newProd.pvPoints) || 0)),
+          pvPoints: claims.pvPoints,
           commissionRate: Math.min(1, Math.max(0, Number(newProd.commissionRate) || 0)),
           description: (newProd.description || '').slice(0, 5000),
           descriptionAm: newProd.descriptionAm ? newProd.descriptionAm.slice(0, 5000) : undefined,
