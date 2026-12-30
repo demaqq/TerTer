@@ -223,13 +223,16 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
     const name = safeString(body.name, 200);
     const description = safeString(body.description, 5000);
     const priceETB = safeNumber(body.priceETB, 1, Number.MAX_SAFE_INTEGER); // the screening step states the upper limit
-    const inStock = safeNumber(body.inStock, 0, 1_000_000) ?? 0;
+    const inStock = body.inStock === undefined ? 0 : safeNumber(body.inStock, 0, 1_000_000);
     const productType = (safeString(body.productType, 40) || 'physical') as ProductType;
     const category = (safeString(body.category, 80) || 'General Goods') as ProductCategory;
     const safetyCertified = body.safetyCertified === true;
 
     if (priceETB === null) {
       return res.status(400).json({ valid: false, error: 'A valid price in Br (at least 1 Br) is required.' });
+    }
+    if (inStock === null || !Number.isInteger(inStock)) {
+      return res.status(400).json({ valid: false, error: 'Stock must be a whole number from 0 to 1,000,000.' });
     }
 
     const result = validateAndScreenListing({
@@ -584,13 +587,15 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
       return res.status(400).json({ error: 'A valid payout destination is required.' });
     }
 
+    // Whole santim only: 100.004 Br is paid, signed and shown as 100 Br.
+    const payoutAmount = amountSantim / 100;
     const payoutId = `po_${randomUUID()}`;
     const timestamp = new Date().toISOString();
     const txHash = generateServerTxHash();
     const auditDigest = signAuditDigest({
       payoutId,
       uid: req.authUser.uid,
-      amount,
+      amount: payoutAmount,
       gateway,
       destination: cleanDestination,
       timestamp,
@@ -600,7 +605,7 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
       success: true,
       simulated: true,
       payoutId,
-      amount,
+      amount: payoutAmount,
       gateway,
       destination: cleanDestination,
       status: 'simulated',
