@@ -3,6 +3,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { ProductType } from '../src/types/index.ts';
 import { CATALOG_PRICES } from './catalogPrices.ts';
+import { listingHasFreeDelivery } from './freeDelivery.ts';
 
 /**
  * Resolves the authoritative price of a product for checkout, so a modified
@@ -10,8 +11,9 @@ import { CATALOG_PRICES } from './catalogPrices.ts';
  *
  * Lookup order:
  *   1. Built-in catalog (server/catalogPrices.ts)
- *   2. Listings this server screened via /api/marketplace/listings/validate
- *   3. The public Firestore `products` document (read through the REST API)
+ *   2. The public Firestore `products` document (read through the REST API)
+ *   3. For listings never published there, the price this server screened via
+ *      /api/marketplace/listings/validate
  */
 
 export interface ResolvedPrice {
@@ -19,6 +21,8 @@ export interface ResolvedPrice {
   name: string;
   productType: ProductType;
   priceETB: number;
+  /** The seller promised free delivery on this listing. */
+  freeDelivery?: boolean;
 }
 
 const REGISTERED_LISTING_TTL_MS = 7 * 24 * 60 * 60 * 1000;
@@ -26,6 +30,8 @@ const FIRESTORE_CACHE_TTL_MS = 5 * 60 * 1000;
 const FIRESTORE_TIMEOUT_MS = 4000;
 const MAX_ENTRIES = 5000;
 
+/** Listings that have been seen in Firestore; from then on Firestore alone decides. */
+const publishedListings = new Set<string>();
 const registeredListings = new Map<string, { entry: ResolvedPrice; expiresAt: number }>();
 const firestoreCache = new Map<string, { entry: ResolvedPrice | null; expiresAt: number }>();
 
@@ -74,6 +80,7 @@ function readFirestoreValue(field: unknown): unknown {
   if ('stringValue' in f) return f.stringValue;
   if ('doubleValue' in f) return Number(f.doubleValue);
   if ('integerValue' in f) return Number(f.integerValue);
+  if ('booleanValue' in f) return f.booleanValue === true;
   return undefined;
 }
 
@@ -103,6 +110,10 @@ async function fetchFirestorePrice(productId: string): Promise<ResolvedPrice | n
         name: typeof name === 'string' ? name : 'Marketplace Item',
         productType: (typeof productType === 'string' ? productType : 'physical') as ProductType,
         priceETB: price,
+        freeDelivery: listingHasFreeDelivery({
+          freeDelivery: readFirestoreValue(fields.freeDelivery) === true,
+          deliveryOption: String(readFirestoreValue(fields.deliveryOption) ?? ''),
+        }),
       };
     }
   } else if (response.status !== 404) {
@@ -122,17 +133,29 @@ async function fetchFirestorePrice(productId: string): Promise<ResolvedPrice | n
 export async function resolveProductPrice(productId: string): Promise<ResolvedPrice | null> {
   const catalog = CATALOG_PRICES[productId];
   if (catalog) {
-    return { id: productId, name: catalog.name, productType: catalog.productType, priceETB: catalog.priceETB };
-  }
-
-  const registered = registeredListings.get(productId);
-  if (registered && registered.expiresAt > Date.now()) {
-    return registered.entry;
+    return { id: productId, name: catalog.name, productType: catalog.productType, priceETB: catalog.priceETB, freeDelivery: catalog.freeDelivery };
   }
 
   // Seller listings always carry the server-issued id (prod_<millis>_<8 hex>), and the Firestore
   // rules only accept new listings with that id. Anything else can't be a real listing, so don't
   // spend a Firestore read (up to 100 per checkout request) looking it up.
   if (!/^prod_[0-9]{1,16}_[0-9a-f]{8}$/.test(productId)) return null;
-  return fetchFirestorePrice(productId);
+  const registered = registeredListings.get(productId);
+  const screened = registered && registered.expiresAt > Date.now() ? registered.entry : null;
+
+  // Firestore comes first: the seller may have changed the price or removed the listing since it
+  // was screened. The screened price covers listings that were never published (signed-out sellers).
+  let published: ResolvedPrice | null;
+  try {
+    published = await fetchFirestorePrice(productId);
+  } catch (err) {
+    if (screened && !publishedListings.has(productId)) return screened;
+    throw err;
+  }
+  if (published) {
+    if (publishedListings.size >= MAX_ENTRIES) publishedListings.clear();
+    publishedListings.add(productId);
+    return published;
+  }
+  return publishedListings.has(productId) ? null : screened;
 }

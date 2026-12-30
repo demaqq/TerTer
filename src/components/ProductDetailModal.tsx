@@ -18,8 +18,9 @@ import {
 } from 'lucide-react';
 import { ProductItem, UserMode } from '../types';
 import { Language, translations } from '../utils/translations';
-import { localizeDeliveryOption, localizeSellerName } from '../utils/displayText';
+import { localizeDeliveryOption, localizeSellerName, localizeCategory } from '../utils/displayText';
 import { copyText } from '../utils/clipboard';
+import { useEscapeKey } from '../hooks/useEscapeKey';
 import { apiFetch } from '../utils/apiClient';
 import { SUPPORT_TELEGRAM_URL } from '../utils/support';
 
@@ -69,15 +70,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const [justAdded, setJustAdded] = useState(false);
   const [pricingPreview, setPricingPreview] = useState<ProductPricingPreview | null>(null);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      window.addEventListener('keydown', handleKeyDown);
-    }
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useEscapeKey(isOpen, onClose);
 
   // Reset internal states when product changes
   useEffect(() => {
@@ -132,7 +125,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const discountPct = product.discountPercent ?? (isOnSale && product.originalPrice ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0);
 
   const handleCopyLink = async () => {
-    const copied = await copyText(window.location.origin + `?offering=${product.id}`);
+    const copied = await copyText(`${window.location.origin}${window.location.pathname}?offering=${encodeURIComponent(product.id)}`);
     if (copied) {
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);
@@ -325,7 +318,7 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
               <div>
                 <div className="flex items-center gap-2 flex-wrap mb-1.5">
                   <span className="text-[10px] font-mono uppercase tracking-wider text-indigo-600 dark:text-indigo-400 font-bold bg-indigo-50 dark:bg-indigo-950/60 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800">
-                    {product.category}
+                    {localizeCategory(product.category, lang)}
                   </span>
                   <span className="text-[10px] font-bold text-indigo-600 dark:text-indigo-400 bg-indigo-50 dark:bg-indigo-950/50 px-2 py-0.5 rounded-md border border-indigo-200 dark:border-indigo-800 flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3" />

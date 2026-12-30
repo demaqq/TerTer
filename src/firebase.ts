@@ -13,6 +13,7 @@ import {
   getDocFromServer,
 } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
+import { IS_STATIC_DEMO } from './utils/staticDemo';
 
 const app = initializeApp(firebaseConfig);
 export const db = getFirestore(app, firebaseConfig.firestoreDatabaseId);
@@ -61,7 +62,7 @@ export async function testConnection() {
     }
   }
 }
-void testConnection();
+if (!IS_STATIC_DEMO) void testConnection();
 
 export { signInWithPopup, signOut, onAuthStateChanged };
 export type { FirebaseUser };

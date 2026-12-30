@@ -1,4 +1,6 @@
+import { isValidEthiopianPhone } from './phone.ts';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
+import { calculateVoucherDiscountETB, type VoucherTerms } from './voucherMath.ts';
 import type {
   CircleProfile,
   CircleRecommendation,
@@ -319,11 +321,7 @@ export function allocateDiscountSantim(lineSantimTotals: number[], totalDiscount
   return allocations;
 }
 
-export function isValidEthiopianPhone(rawPhone?: string): boolean {
-  if (!rawPhone || !rawPhone.trim()) return true;
-  const compact = rawPhone.replace(/[\s()-]/g, '');
-  return /^(\+?251|0)?[79]\d{8}$/.test(compact);
-}
+export { isValidEthiopianPhone };
 
 export function sanitizeHandle(rawHandle?: string): string | undefined {
   if (!rawHandle) return undefined;
@@ -337,11 +335,13 @@ export function sanitizeMediaUrl(url: unknown): string | undefined {
   if (!trimmed || trimmed.length > 500_000) return undefined;
   if (/unsplash\.com|picsum\.photos/i.test(trimmed)) return undefined;
   if (trimmed.startsWith('/assets/') || trimmed.startsWith('./assets/')) {
-    return trimmed;
+    return trimmed.length <= 2_000 ? trimmed : undefined;
   }
   if (/^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[a-z0-9+/=]+$/i.test(trimmed)) {
     return trimmed;
   }
+  // Web addresses are short; a huge one would only bloat receipts, saved orders and the replay cache.
+  if (trimmed.length > 2_000) return undefined;
   try {
     const parsed = new URL(trimmed);
     if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
@@ -384,24 +384,25 @@ export function validatePromoVoucher(
     found.usedCount += 1;
   }
 
-  let rawDiscountETB = found.discountETB ?? 0;
-  if (found.discountPercent && found.discountPercent > 0) {
-    const pctDiscount = Number(((subtotalETB * found.discountPercent) / 100).toFixed(2));
-    rawDiscountETB = found.maxDiscountETB
-      ? Math.min(pctDiscount, found.maxDiscountETB)
-      : pctDiscount;
-  }
+  const terms: VoucherTerms = {
+    discountETB: found.discountETB,
+    discountPercent: found.discountPercent,
+    maxDiscountETB: found.maxDiscountETB,
+  };
 
   return {
     valid: true as const,
     code,
-    discountETB: Math.min(rawDiscountETB, Math.max(0, subtotalETB)),
+    discountETB: calculateVoucherDiscountETB(terms, subtotalETB),
+    terms,
     minOrderETB: found.minOrderETB,
     label: found.label,
   };
 }
 
 export function calculateDeliveryQuote(params: {
+  /** Every physical item in the order comes from a listing that promises free delivery. */
+  sellerPaysDelivery?: boolean;
   zoneId?: string;
   subtotalETB: number;
   hasPhysicalItems?: boolean;
@@ -426,7 +427,7 @@ export function calculateDeliveryQuote(params: {
     };
   }
 
-  const isFreeDelivery = subtotalETB >= FREE_DELIVERY_THRESHOLD_ETB;
+  const isFreeDelivery = params.sellerPaysDelivery === true || subtotalETB >= FREE_DELIVERY_THRESHOLD_ETB;
   return {
     zoneId: zone.id,
     zoneName: zone.name,
@@ -879,6 +880,7 @@ export function processServerCheckout(params: {
       price: number;
       pvPoints: number;
       imageUrl?: string;
+      freeDelivery?: boolean;
     };
     quantity: number;
   }>;
@@ -900,7 +902,8 @@ export function processServerCheckout(params: {
   }
 
   const lineSantimTotals = params.cart.map(item =>
-    etbToSantim(item.product.price * item.quantity)
+    // Round the unit price first, so every line equals its displayed unit price × quantity.
+    etbToSantim(item.product.price) * item.quantity
   );
   const subtotalSantim = lineSantimTotals.reduce((sum, s) => sum + s, 0);
   const subtotalETB = santimToEtb(subtotalSantim);
@@ -921,13 +924,24 @@ export function processServerCheckout(params: {
     zoneId: params.deliverySubcity,
     subtotalETB,
     hasPhysicalItems,
+    sellerPaysDelivery: params.cart
+      .filter(i => isPhysicalProductType((i.product.productType || 'physical') as ProductType))
+      .every(i => i.product.freeDelivery === true),
   });
   const deliveryFeeSantim = etbToSantim(deliveryQuote.deliveryFeeETB);
 
   const voucherResult = params.voucherCode
     ? validatePromoVoucher(params.voucherCode, subtotalETB, { consume: true })
-    : { valid: false as const };
-  const rawDiscountETB = voucherResult.valid ? voucherResult.discountETB : 0;
+    : null;
+  if (voucherResult && !voucherResult.valid) {
+    // Never charge a different total than the buyer agreed to.
+    throw new Error(
+      voucherResult.reason === 'min_order_not_met'
+        ? 'Your order is below the minimum for this voucher. Remove the voucher and try again.'
+        : 'This voucher is no longer valid. Remove the voucher and try again.'
+    );
+  }
+  const rawDiscountETB = voucherResult?.valid ? voucherResult.discountETB : 0;
   const discountSantim = Math.min(subtotalSantim, etbToSantim(rawDiscountETB));
   const discountETB = santimToEtb(discountSantim);
 
@@ -1017,6 +1031,7 @@ export function processServerCheckout(params: {
     courierPhone: hasPhysicalItems ? '+251 91 445 8899' : undefined,
     courierVehicle: hasPhysicalItems ? 'Moto TVS 160 (Plate: 3-B1102)' : undefined,
     ...(recommenderHandle ? { recommenderHandle } : {}),
+    commissionRank: rank,
     santimBreakdown,
   };
 
@@ -1044,7 +1059,7 @@ export function processServerCheckout(params: {
     discountETB,
     totalETB,
     loyaltyPointsEarned,
-    appliedVoucher: voucherResult.valid ? voucherResult.code : null,
+    appliedVoucher: voucherResult?.valid ? voucherResult.code : null,
     recommenderHandle: recommenderHandle || null,
     santimBreakdown,
     commissionsDistributed: {
@@ -1083,6 +1098,8 @@ export function processServerCheckout(params: {
 export function previewPartialRefundAndClawback(params: {
   order: CustomerOrder;
   unitsToRefund: number;
+  /** Which order line the units come from. Only needed for part of a multi-item order. */
+  productId?: string;
   reason?: string;
 }): RefundBreakdownSantim {
   const { order } = params;
@@ -1099,14 +1116,23 @@ export function previewPartialRefundAndClawback(params: {
       0
     )
   );
-  const clampedUnits = Math.max(
-    1,
-    Math.min(
-      totalUnits,
-      Math.round(Number.isFinite(params.unitsToRefund) && params.unitsToRefund > 0 ? params.unitsToRefund : 1)
-    )
-  );
-  const isFinalUnitRefund = clampedUnits >= totalUnits;
+  const refundUnits = params.unitsToRefund;
+  if (!Number.isSafeInteger(refundUnits) || refundUnits < 1 || refundUnits > totalUnits) {
+    throw new Error('Choose how many units to refund, up to the number ordered.');
+  }
+  const isFinalUnitRefund = refundUnits === totalUnits;
+  // A partial refund is priced from the item being returned, not an average across the order.
+  const refundLine = isFinalUnitRefund
+    ? undefined
+    : params.productId
+      ? safeItems.find(item => item.productId === params.productId)
+      : safeItems.length === 1 ? safeItems[0] : undefined;
+  if (!isFinalUnitRefund && !refundLine) {
+    throw new Error('Choose which item to refund.');
+  }
+  if (refundLine && refundUnits > refundLine.quantity) {
+    throw new Error('Choose how many units to refund, up to the number ordered.');
+  }
 
   const computedItemsSubtotal = safeItems.reduce((sum, item) => {
     const qty = typeof item?.quantity === 'number' && Number.isFinite(item.quantity) ? Math.max(1, item.quantity) : 1;
@@ -1150,10 +1176,12 @@ export function previewPartialRefundAndClawback(params: {
 
   const unitRefundSantim = isFinalUnitRefund
     ? subtotalSantim
-    : Math.round((subtotalSantim * clampedUnits) / totalUnits);
+    : Math.min(subtotalSantim, etbToSantim(refundLine?.priceETB ?? 0) * refundUnits);
+  // Discount and loyalty are shared out by value, matching how they were earned.
+  const refundShare = subtotalSantim > 0 ? unitRefundSantim / subtotalSantim : 0;
   const discountClawbackSantim = isFinalUnitRefund
     ? discountSantim
-    : Math.round((discountSantim * clampedUnits) / totalUnits);
+    : Math.round(discountSantim * refundShare);
   // Courier fee is only refunded when the full/final unit count is returned
   const deliveryFeeRefundSantim = isFinalUnitRefund ? deliveryFeeSantim : 0;
 
@@ -1165,10 +1193,13 @@ export function previewPartialRefundAndClawback(params: {
 
   const loyaltyPointsReversed = isFinalUnitRefund
     ? Math.round(safeLoyaltyPoints)
-    : Math.round((safeLoyaltyPoints * clampedUnits) / totalUnits);
+    : Math.round(safeLoyaltyPoints * refundShare);
 
-  const split = calculateCommissionSplit(Math.max(1, netMerchandiseRefundSantim), 'Diamond');
-  const commissionClawbackTiers = COMMISSION_TIER_RATES.map((rate, idx) => ({
+  // Reverse exactly what was paid: the rank recorded at checkout decides which tiers earned.
+  const commissionRank = isValidRank(order.commissionRank) ? order.commissionRank : 'Diamond';
+  const split = calculateCommissionSplit(Math.max(1, netMerchandiseRefundSantim), commissionRank);
+  const paidTierCount = RANK_UNLOCKED_TIER_COUNT[commissionRank];
+  const commissionClawbackTiers = getRankTierRates(commissionRank).map((rate, idx) => ({
     level: idx + 1,
     ratePercent: Number((rate * 100).toFixed(3)),
     clawbackETB: santimToEtb(split.tierCommissionCents[idx] ?? 0),
@@ -1183,7 +1214,7 @@ export function previewPartialRefundAndClawback(params: {
   const reasonNote = params.reason ? ` (${params.reason})` : '';
   return {
     orderId: typeof order.id === 'string' && order.id ? order.id : 'ORD-PREVIEW',
-    unitsRefunded: clampedUnits,
+    unitsRefunded: refundUnits,
     totalUnitsBeforeRefund: totalUnits,
     isFinalUnitRefund,
     unitRefundSantim,
@@ -1197,11 +1228,11 @@ export function previewPartialRefundAndClawback(params: {
     sellerDebitETB,
     platformFeeReversedETB,
     explanationEn: isFinalUnitRefund
-      ? `Full refund${reasonNote}: returns ${totalCustomerRefundETB.toLocaleString()} Br (including courier fee), reverses ${loyaltyPointsReversed} loyalty pts & ${commissionClawbackETB.toLocaleString()} Br across 7 commission tiers.`
-      : `Partial refund (${clampedUnits}/${totalUnits} units)${reasonNote}: refunds ${totalCustomerRefundETB.toLocaleString()} Br net of proportional voucher discount; delivery fee retained for delivered units; proportionally claws back ${commissionClawbackETB.toLocaleString()} Br in commissions.`,
+      ? `Full refund${reasonNote}: returns ${totalCustomerRefundETB.toLocaleString()} Br (including courier fee), reverses ${loyaltyPointsReversed} loyalty pts & ${commissionClawbackETB.toLocaleString()} Br across ${paidTierCount} commission tier${paidTierCount === 1 ? '' : 's'}.`
+      : `Partial refund (${refundUnits}/${totalUnits} units)${reasonNote}: refunds ${totalCustomerRefundETB.toLocaleString()} Br net of proportional voucher discount; delivery fee retained for delivered units; proportionally claws back ${commissionClawbackETB.toLocaleString()} Br in commissions.`,
     explanationAm: isFinalUnitRefund
       ? `ሙሉ ተመላሽ${reasonNote}፦ ${totalCustomerRefundETB.toLocaleString()} ብር (የመላኪያ ክፍያን ጨምሮ) ይመለሳል፤ ${loyaltyPointsReversed} የታማኝነት ነጥቦችና ${commissionClawbackETB.toLocaleString()} ብር ኮሚሽን ይሰረዛሉ።`
-      : `ከፊል ተመላሽ (${clampedUnits}/${totalUnits} ዕቃዎች)${reasonNote}፦ ተመጣጣኝ የቅናሽ ኩፖን ተቀንሶ ${totalCustomerRefundETB.toLocaleString()} ብር ይመለሳል፤ የመላኪያ ክፍያ አይመለስም፤ ${commissionClawbackETB.toLocaleString()} ብር ኮሚሽን በተመጣጣኝ ይመለሳል።`,
+      : `ከፊል ተመላሽ (${refundUnits}/${totalUnits} ዕቃዎች)${reasonNote}፦ ተመጣጣኝ የቅናሽ ኩፖን ተቀንሶ ${totalCustomerRefundETB.toLocaleString()} ብር ይመለሳል፤ የመላኪያ ክፍያ አይመለስም፤ ${commissionClawbackETB.toLocaleString()} ብር ኮሚሽን በተመጣጣኝ ይመለሳል።`,
   };
 }
 
@@ -1277,12 +1308,15 @@ export function scoreCircleRecommendations(params: {
     const smoothedRating = ((safeRating * safeReviewCount) + 4.3 * 5) / (safeReviewCount + 5);
     score += Number((smoothedRating * 1.5).toFixed(2));
 
-    const reasonEn =
-      matchedSignals.length > 0
-        ? `Matched to your Circle preferences (${matchedSignals.slice(0, 2).join(', ')}) and verified buyer rating ${safeRating.toFixed(1)}★.`
+    const matchedText = matchedSignals.slice(0, 2).join(', ');
+    const reasonEn = safeReviewCount === 0
+      ? matchedText ? `Matched to your Circle preferences (${matchedText}). No reviews yet.` : 'New listing with no reviews yet; not a paid placement.'
+      : matchedSignals.length > 0
+        ? `Matched to your Circle preferences (${matchedText}) and rated ${safeRating.toFixed(1)}★ by buyers.`
         : `High customer satisfaction (${safeRating.toFixed(1)}★ across ${safeReviewCount} reviews) with zero paid ad boost.`;
-    const reasonAm =
-      matchedSignals.length > 0
+    const reasonAm = safeReviewCount === 0
+      ? matchedText ? 'በእርስዎ የCircle ምርጫ መሰረት ተመርጧል። እስካሁን አስተያየት የለም።' : 'አዲስ ምርት፤ እስካሁን አስተያየት የለም። የተከፈለበት ማስታወቂያ አይደለም።'
+      : matchedSignals.length > 0
         ? `በእርስዎ የCircle ምርጫ እና በተረጋገጠ ${safeRating.toFixed(1)}★ የደንበኛ ደረጃ ተመርጧል።`
         : `በከፍተኛ የደንበኛ እርካታ (${safeRating.toFixed(1)}★) እና ያለ ማስታወቂያ ተጽዕኖ ተመርጧል።`;
 

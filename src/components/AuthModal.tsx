@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   ShieldAlert
 } from 'lucide-react';
+import { IS_STATIC_DEMO } from '../utils/staticDemo';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { Language } from '../utils/translations';
 import { auth } from '../firebase';
@@ -83,7 +84,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   if (!isOpen) return null;
 
+  const needsTerms = () => {
+    if (tab !== 'signup' || agreedToTerms) return false;
+    setAuthError(true);
+    setAuthMsg(lang === 'am' ? 'እባክዎ የሙከራ ውሎቹን ይቀበሉ።' : 'You must accept the demo terms to register.');
+    return true;
+  };
+
+  // The static preview has no accounts, so it must never create one or send an email for real.
+  const isPreview = () => {
+    if (!IS_STATIC_DEMO) return false;
+    setAuthError(true);
+    setAuthMsg(lang === 'am'
+      ? 'በዚህ ቅድመ እይታ መግባት አይቻልም። ሁሉም ባህሪያት ያለ መግቢያ ይሰራሉ።'
+      : 'Signing in isn’t available in this preview. Everything else works without it.');
+    return true;
+  };
+
   const handleGoogleAuth = async () => {
+    if (isPreview() || needsTerms()) return;
     setIsSubmitting(true);
     setAuthError(false);
     setAuthMsg(null);
@@ -102,6 +121,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   const handlePasswordReset = async () => {
+    if (isPreview()) return;
     const targetEmail = email.trim();
     if (!targetEmail) {
       setAuthError(true);
@@ -136,17 +156,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPreview()) return;
     if (tab === 'signup') {
       if (!sponsorCode.trim()) {
         setAuthError(true);
         setAuthMsg(lang === 'am' ? 'እባክዎ የሙከራ ተጋባዥ ኮድ (Sponsor Code) ያስገቡ።' : 'Please enter a demo sponsor referral code to continue.');
         return;
       }
-      if (!agreedToTerms) {
-        setAuthError(true);
-        setAuthMsg(lang === 'am' ? 'እባክዎ የሙከራ ውሎቹን ይቀበሉ።' : 'You must accept the demo terms to register.');
-        return;
-      }
+      if (needsTerms()) return;
     }
 
     setIsSubmitting(true);
@@ -421,8 +438,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </>
             )}
 
-            {/* Mandatory Split Agreement & KYC Terms Box */}
-            <div className={`p-3.5 rounded-xl border text-[11px] space-y-2 ${
+            {/* Terms apply to creating an account, by email or Google */}
+            {tab === 'signup' && <div className={`p-3.5 rounded-xl border text-[11px] space-y-2 ${
               isDark ? 'bg-slate-950 border-slate-800 text-slate-300' : 'bg-slate-50 border-slate-300 text-slate-700'
             }`}>
               <div className="font-bold flex items-center gap-1.5 text-amber-700 dark:text-amber-500">
@@ -460,7 +477,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     : 'I accept the demo terms and understand identity checks and financial services are not connected.'}
                 </span>
               </label>
-            </div>
+            </div>}
 
             <button
               type="submit"

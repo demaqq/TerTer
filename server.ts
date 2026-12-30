@@ -28,17 +28,15 @@ if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
 }
 
 app.disable('x-powered-by');
-app.set('trust proxy', 1);
+// Number of proxies in front of the server that append to X-Forwarded-For. Too high and clients can
+// fake their IP to dodge the rate limiter; use 0 when the server is reachable directly.
+const TRUST_PROXY_HOPS = Number(process.env.TRUST_PROXY_HOPS?.trim() || 1);
+if (!Number.isInteger(TRUST_PROXY_HOPS) || TRUST_PROXY_HOPS < 0 || TRUST_PROXY_HOPS > 10) {
+  throw new Error('TRUST_PROXY_HOPS must be an integer between 0 and 10.');
+}
+app.set('trust proxy', TRUST_PROXY_HOPS);
 // gzip/deflate responses (JS, CSS, JSON); images are already compressed and skipped by default.
 app.use(compression());
-app.use(express.json({ limit: '1mb' }));
-app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
-  if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
-    return res.status(400).json({ error: 'Invalid JSON request body.' });
-  }
-  next(err);
-});
-
 // Baseline response hardening. A full CSP belongs at the reverse proxy / hosting layer.
 // Vite/Express often serve text/* without an explicit charset; combined with
 // nosniff the browser falls back to ISO-8859-1 and mojibakes UTF-8 (e.g. Amharic).
@@ -115,6 +113,16 @@ function createRateLimiter(windowMs: number, maxRequests: number) {
 
 const apiRateLimiter = createRateLimiter(60_000, 120);
 app.use('/api', apiRateLimiter);
+
+// Parsed after the headers and the rate limiter, so malformed or oversized bodies get both too.
+app.use(express.json({ limit: '1mb' }));
+app.use((err: unknown, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (err instanceof SyntaxError && 'status' in err && (err as { status?: number }).status === 400) {
+    return res.status(400).json({ error: 'Invalid JSON request body.' });
+  }
+  next(err);
+});
+
 app.use('/api', attachOptionalFirebaseAuth);
 
 const apiRoutes = createApiRoutes({

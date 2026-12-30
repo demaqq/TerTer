@@ -435,12 +435,14 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
             {/* Visual Bar Graph */}
             <div className="mt-6 h-56 flex items-end justify-between gap-3 pt-6 px-2">
               {chartPoints.map((pt, idx) => {
-                const heightPercent = Math.max(12, Math.round((pt.amount / maxAmount) * 100));
+                const heightPercent = Math.max(2, Math.round((pt.amount / maxAmount) * 100));
                 return (
                   <div key={idx} className="flex-1 flex flex-col items-center h-full justify-end group">
                     <div className="text-[11px] font-mono text-indigo-500 font-bold mb-1 opacity-0 group-hover:opacity-100 transition-opacity">
                       {pt.amount >= 1000 ? `${Math.round(pt.amount / 1000)}k Br` : `${pt.amount} Br`}
                     </div>
+                    {/* The bar's own area, so its height is a share of the chart and not of the labels. */}
+                    <div className="flex-1 min-h-0 w-full flex items-end justify-center">
                     <div 
                       style={{ height: `${heightPercent}%` }}
                       className={`w-full max-w-[48px] rounded-t-lg transition-all relative shadow-sm ${
@@ -449,6 +451,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                           : 'bg-gradient-to-t from-indigo-600 via-indigo-500 to-indigo-400 group-hover:from-indigo-500 group-hover:to-purple-500'
                       }`}
                     />
+                    </div>
                     <div className={`text-xs font-bold mt-2 truncate w-full text-center ${
                       isDark ? 'text-slate-400' : 'text-slate-600'
                     }`}>
@@ -579,8 +582,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
           <div className={`mt-3 divide-y ${isDark ? 'divide-slate-800/60' : 'divide-slate-100'}`}>
             {transactions.slice(0, 4).map((tx) => (
               <div key={tx.id} className="py-3 flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center text-xs font-bold ${
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className={`w-8 h-8 shrink-0 rounded-lg flex items-center justify-center text-xs font-bold ${
                     tx.type === 'direct_sale' 
                       ? 'bg-indigo-500/10 text-indigo-500 border border-indigo-500/20' 
                       : tx.type === 'tier_override'
@@ -589,8 +592,8 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   }`}>
                     {tx.type === 'direct_sale' ? 'T1' : tx.type === 'tier_override' ? `T${tx.tierLevel}` : '🎁'}
                   </div>
-                  <div>
-                    <div className={`text-xs font-bold truncate max-w-[220px] ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
+                  <div className="min-w-0">
+                    <div className={`text-xs font-bold truncate ${isDark ? 'text-slate-200' : 'text-slate-800'}`}>
                       {tx.productName || tx.type.replace('_', ' ').toUpperCase()}
                     </div>
                     <div className="text-[11px] text-slate-500">
@@ -599,12 +602,12 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   </div>
                 </div>
 
-                <div className="text-right">
+                <div className="text-right shrink-0">
                   <div className="text-sm font-bold text-indigo-500 font-mono tabular-nums">
                     +{tx.amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Br
                   </div>
                   <div className={`text-[10px] font-mono ${isDark ? 'text-slate-400' : 'text-slate-500'}`}>
-                    Hash: {tx.txHash}
+                    {L('Ref', 'መለያ')}: {tx.txHash.slice(0, 12)}
                   </div>
                 </div>
               </div>
@@ -632,11 +635,11 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
 
           <div className="mt-3 space-y-3">
             {downlines.slice(0, 4).map((member) => (
-              <div key={member.id} className={`p-3 rounded-2xl flex items-center justify-between border transition-all ${
+              <div key={member.id} className={`p-3 rounded-2xl flex items-center justify-between gap-2 border transition-all ${
                 isDark ? 'bg-slate-950/60 border-slate-800/80' : 'bg-slate-50/80 border-slate-200'
               }`}>
-                <div className="flex items-center gap-3">
-                  <img src={member.avatar} alt={member.name} className="w-9 h-9 rounded-xl object-cover ring-1 ring-slate-300 dark:ring-slate-700 shadow-xs" />
+                <div className="flex items-center gap-3 min-w-0">
+                  <img src={member.avatar} alt={member.name} className="w-9 h-9 shrink-0 rounded-xl object-cover ring-1 ring-slate-300 dark:ring-slate-700 shadow-xs" />
                   <div>
                     <div className={`text-xs font-bold flex items-center gap-2 ${isDark ? 'text-white' : 'text-slate-900'}`}>
                       {member.name}
@@ -650,7 +653,7 @@ export const DashboardOverview: React.FC<DashboardOverviewProps> = ({
                   </div>
                 </div>
 
-                <div className="text-right">
+                <div className="text-right shrink-0">
                   <div className="text-xs font-bold text-indigo-500 font-mono">
                     {member.pvMonthly.toLocaleString()} PV
                   </div>

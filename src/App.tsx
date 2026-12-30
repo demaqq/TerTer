@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Navbar } from './components/Navbar';
 import { MobileBottomNav } from './components/MobileBottomNav';
 import { EthiopianLegalFooterNotice } from './components/EthiopianLegalFooterNotice';
@@ -41,6 +41,8 @@ import { apiFetch, setAuthTokenProvider } from './utils/apiClient';
 import { IS_STATIC_DEMO } from './utils/staticDemo';
 import { copyText } from './utils/clipboard';
 import { readStoredArray, sanitizeSafeMediaUrl, createUniqueId } from './utils/guards';
+import { isStoredOrder, mergeSavedProfile } from './utils/savedProfile';
+import { isStoredProduct, readLocalListings, saveLocalListing } from './utils/localListings';
 import { ViewSkeleton, toViewSkeletonVariant } from './components/ViewSkeleton';
 
 // Firebase Auth & Firestore imports (type-only to keep Firebase strictly async-loaded)
@@ -250,31 +252,28 @@ export default function App() {
     try {
       const savedUser = localStorage.getItem('nexus_user_profile');
       if (savedUser) {
-        const parsed = JSON.parse(savedUser);
-        const parsedWallet = parsed?.wallet || {};
+        const profile = mergeSavedProfile(INITIAL_USER, JSON.parse(savedUser));
         // The guest demo profile always uses the built-in demo id.
-        parsed.id = INITIAL_USER.id;
-        const sanitizedMethod = VALID_ET_PAYOUT_METHODS.has(parsedWallet.defaultPayoutMethod)
-          ? parsedWallet.defaultPayoutMethod
-          : INITIAL_USER.wallet.defaultPayoutMethod;
-        return withDemoWallet({
-          ...INITIAL_USER,
-          ...parsed,
-          wallet: {
-            ...INITIAL_USER.wallet,
-            ...parsedWallet,
-            defaultPayoutMethod: sanitizedMethod,
-          },
-          avatar: sanitizeLocalImg(parsed?.avatar, INITIAL_USER.avatar || DEFAULT_LOCAL_AVATAR),
-        });
+        profile.id = INITIAL_USER.id;
+        profile.avatar = sanitizeLocalImg(profile.avatar, INITIAL_USER.avatar || DEFAULT_LOCAL_AVATAR);
+        if (!VALID_ET_PAYOUT_METHODS.has(profile.wallet.defaultPayoutMethod)) {
+          profile.wallet.defaultPayoutMethod = INITIAL_USER.wallet.defaultPayoutMethod;
+        }
+        return withDemoWallet(profile);
       }
     } catch (e) {}
     return withDemoWallet(INITIAL_USER);
   });
   const [downlines] = useState<DownlineMember[]>(INITIAL_DOWNLINES);
 
+  // Account whose data is on screen (null for the guest demo).
+  const loadedUidRef = useRef<string | null>(null);
+  // Account shown with placeholder zeros because its profile couldn't load; never saved as its balance.
+  const placeholderUidRef = useRef<string | null>(null);
+
   // Persist demo balances per account on this device.
   useEffect(() => {
+    if (placeholderUidRef.current === currentUser.id) return;
     const snapshot: DemoWallet = {
       availableCash: currentUser.wallet.availableCash,
       lifetimeEarned: currentUser.wallet.lifetimeEarned,
@@ -295,11 +294,38 @@ export default function App() {
     currentUser.personalVolumePV,
     currentUser.groupVolumeGV,
   ]);
-  const [products, setProducts] = useState<ProductItem[]>(INITIAL_PRODUCTS);
+  const [products, setProducts] = useState<ProductItem[]>(() => [
+    ...readLocalListings(p => LOCAL_PRODUCT_IMAGE_BY_TYPE[p.productType] || LOCAL_PRODUCT_IMAGE_BY_TYPE.physical),
+    ...INITIAL_PRODUCTS,
+  ]);
   const [transactions, setTransactions] = useState<CommissionTransaction[]>(INITIAL_TRANSACTIONS);
   const [payouts, setPayouts] = useState<PayoutRecord[]>(INITIAL_PAYOUTS);
   const [notifications, setNotifications] = useState<NotificationEvent[]>(INITIAL_NOTIFICATIONS);
-  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartItems, setCart] = useState<CartItem[]>(() => readStoredArray<CartItem>('nexus_cart', [], item => {
+    const i = item as Partial<CartItem> | null;
+    return Boolean(i) && typeof i === 'object' && isStoredProduct(i!.product) &&
+      Number.isSafeInteger(i!.quantity) && i!.quantity! > 0 && i!.quantity! <= 1000;
+  }));
+  // Always show the listing's current details: a saved cart may be older than a price change.
+  const cart = useMemo(
+    () => cartItems.map(item => ({ ...item, product: products.find(p => p.id === item.product.id) ?? item.product })),
+    [cartItems, products]
+  );
+  useEffect(() => {
+    try {
+      localStorage.setItem('nexus_cart', JSON.stringify(cartItems.map(item => ({
+        ...item,
+        // Uploaded photos are too large to keep twice; the listing itself has them.
+        product: {
+          ...item.product,
+          imageUrl: item.product.imageUrl?.startsWith('data:') ? '' : item.product.imageUrl,
+          images: undefined,
+        },
+      }))));
+    } catch {
+      // Storage may be full or blocked; the cart then lasts for this visit only.
+    }
+  }, [cartItems]);
 
   const [isNotifOpen, setIsNotifOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
@@ -332,7 +358,7 @@ export default function App() {
   }, [activeTab, userMode, changeUserMode]);
 
   const [customerOrders, setCustomerOrders] = useState<CustomerOrder[]>(() => {
-    const stored = readStoredArray('nexus_customer_orders', INITIAL_CUSTOMER_ORDERS);
+    const stored = readStoredArray<CustomerOrder>('nexus_customer_orders', INITIAL_CUSTOMER_ORDERS, isStoredOrder);
     return stored.map(order => ({
       ...order,
       items: Array.isArray(order.items)
@@ -373,18 +399,16 @@ export default function App() {
   };
 
   const handleOrderCreated = (order: CustomerOrder) => {
-    let inserted = false;
+    // Checked here, not inside the updater: React may run that after this function has finished.
+    if (customerOrders.some(o => o.id === order.id)) return;
     setCustomerOrders(prev => {
       if (prev.some(o => o.id === order.id)) {
         return prev;
       }
-      inserted = true;
       const next = [order, ...prev];
       try { localStorage.setItem('nexus_customer_orders', JSON.stringify(next)); } catch (e) {}
       return next;
     });
-
-    if (!inserted) return;
 
     // Real-time Push Notification & Web Audio Chime
     const newNotif: NotificationEvent = {
@@ -392,7 +416,9 @@ export default function App() {
       timestamp: 'Just now',
       type: 'order_status',
       title: lang === 'am' ? `🎉 አዲስ ትዕዛዝ: #${order.id.replace('ORD-', '')}` : `🎉 Order Placed: #${order.id.replace('ORD-', '')}`,
-      message: `Demo order for ${order.items.length} item(s) (Br ${order.totalETB.toLocaleString()}) to ${order.deliverySubcity || order.deliveryCity}. No payment was processed.`,
+      message: lang === 'am'
+        ? `የ${order.items.length} እቃ የሙከራ ትዕዛዝ (${order.totalETB.toLocaleString()} ብር) ወደ ${order.deliverySubcity || order.deliveryCity}። ምንም ክፍያ አልተፈጸመም።`
+        : `Demo order for ${order.items.length} item(s) (Br ${order.totalETB.toLocaleString()}) to ${order.deliverySubcity || order.deliveryCity}. No payment was processed.`,
       read: false
     };
 
@@ -585,6 +611,8 @@ export default function App() {
     setAuthEmail(user?.email ?? null);
 
     if (!user) {
+      loadedUidRef.current = null;
+      placeholderUidRef.current = null;
       setSyncedFirestoreUserId(null);
       return;
     }
@@ -593,13 +621,24 @@ export default function App() {
       import('./firebase'),
       import('firebase/firestore')
     ]);
-    if (isCancelled?.()) return;
+    // Also stale once this member signs out or another signs in, so a slow reply can't bring them back.
+    const isStale = () => Boolean(isCancelled?.()) || firebase.auth.currentUser?.uid !== user.uid;
+    if (isStale()) return;
 
     const userDocRef = firestore.doc(firebase.db, 'users', user.uid);
     try {
+      // After verifying by email link the SDK knows, but the cached ID token (which the Firestore
+      // rules read) can say "unverified" for up to an hour and get every write rejected.
+      if (user.emailVerified) {
+        const { claims } = await user.getIdTokenResult();
+        if (claims.email_verified !== true) await user.getIdToken(true);
+        if (isStale()) return;
+      }
       const userSnap = await firestore.getDoc(userDocRef);
       const transactionSnap = await firestore.getDocs(firestore.collection(firebase.db, 'users', user.uid, 'transactions'));
       const payoutSnap = await firestore.getDocs(firestore.collection(firebase.db, 'users', user.uid, 'payouts'));
+
+      if (isStale()) return;
 
       const byNewest = (a: { timestamp: string }, b: { timestamp: string }) =>
         String(b.timestamp).localeCompare(String(a.timestamp));
@@ -609,8 +648,12 @@ export default function App() {
       const loadedPayouts = payoutSnap.docs
         .map(docSnap => docSnap.data() as PayoutRecord)
         .sort(byNewest);
-      if (!transactionSnap.empty) setTransactions(loadedTransactions);
-      if (!payoutSnap.empty) setPayouts(loadedPayouts);
+      // A new member's empty history replaces the demo one; a refresh keeps this visit's own entries.
+      const isRefresh = loadedUidRef.current === user.uid;
+      if (!isRefresh || !transactionSnap.empty) setTransactions(loadedTransactions);
+      if (!isRefresh || !payoutSnap.empty) setPayouts(loadedPayouts);
+      loadedUidRef.current = user.uid;
+      placeholderUidRef.current = null;
 
       if (userSnap.exists()) {
         const data = userSnap.data();
@@ -624,6 +667,7 @@ export default function App() {
           } catch (syncErr) {
             firebase.handleFirestoreError(syncErr, firebase.OperationType.UPDATE, `users/${user.uid}`);
           }
+          if (isStale()) return;
         }
 
         const baseUser = createEmptyAffiliateUser(user);
@@ -696,6 +740,7 @@ export default function App() {
           kycStatus: 'unverified',
           updatedAt: firestore.serverTimestamp()
         });
+        if (isStale()) return;
         setCurrentUser(withDemoWallet(emptyUser));
         if (!isCancelled?.()) setSyncedFirestoreUserId(user.uid);
       } else {
@@ -706,8 +751,11 @@ export default function App() {
       firebase.handleFirestoreError(error, firebase.OperationType.GET, `users/${user.uid}`);
       // Profile couldn't load (offline, slow network): show this member an empty account rather
       // than leaving the guest demo profile (its balance, rank and team) on screen under their name.
-      if (!isCancelled?.()) {
-        setCurrentUser(prev => (prev.id === user.uid ? prev : withDemoWallet(createEmptyAffiliateUser(user))));
+      if (!isStale() && loadedUidRef.current !== user.uid) {
+        placeholderUidRef.current = user.uid;
+        setTransactions([]);
+        setPayouts([]);
+        setCurrentUser(withDemoWallet(createEmptyAffiliateUser(user)));
       }
     }
   }, []);
@@ -826,6 +874,8 @@ export default function App() {
     } catch (error) {
       console.error('Sign-out error:', error);
     } finally {
+      loadedUidRef.current = null;
+      placeholderUidRef.current = null;
       setFirebaseUser(null);
       setIsEmailVerified(false);
       setAuthEmail(null);
@@ -840,6 +890,7 @@ export default function App() {
         localStorage.removeItem('nexus_auth_session');
         localStorage.removeItem('nexus_user_profile');
         localStorage.removeItem('nexus_customer_orders');
+        localStorage.removeItem('nexus_cart');
         localStorage.removeItem('nexus_customer_reviews');
         localStorage.removeItem('nexus_customer_wishlist');
         Object.keys(localStorage)
@@ -886,6 +937,7 @@ export default function App() {
 
   const handleAddNewProduct = async (newProd: ProductItem) => {
     setProducts(prev => [newProd, ...prev]);
+    let isPublished = false;
 
     // Persist to Firestore if user is authenticated with a verified email
     if (firebaseUser && firebaseUser.emailVerified) {
@@ -931,7 +983,6 @@ export default function App() {
             typeof newProd.sellerAvatar === 'string' && newProd.sellerAvatar.length > 0 && newProd.sellerAvatar.length <= 1000
               ? newProd.sellerAvatar
               : undefined,
-          sellerRank: newProd.sellerRank,
           imageUrl: safeImageUrl,
           images: safeImages,
           inStock: Math.min(1000000, Math.max(0, Math.floor(Number(newProd.inStock) || 0))),
@@ -951,7 +1002,6 @@ export default function App() {
               : undefined,
           fulfillmentType: newProd.fulfillmentType,
           safetyCertified: typeof newProd.safetyCertified === 'boolean' ? newProd.safetyCertified : undefined,
-          isHarmfulScreened: typeof newProd.isHarmfulScreened === 'boolean' ? newProd.isHarmfulScreened : undefined,
           warrantyPeriod: newProd.warrantyPeriod ? newProd.warrantyPeriod.slice(0, 120) : undefined,
           city: safeCity || undefined,
           origin: newProd.origin ? newProd.origin.slice(0, 120) : undefined,
@@ -972,19 +1022,31 @@ export default function App() {
           Object.entries(rawPayload).filter(([, value]) => value !== undefined)
         );
         await firestore.setDoc(firestore.doc(firebase.db, 'products', newProd.id), sanitizedPayload);
+        isPublished = true;
       } catch (err) {
         firebase.handleFirestoreError(err, firebase.OperationType.WRITE, `products/${newProd.id}`);
       }
     }
+    if (!isPublished) saveLocalListing(newProd);
 
     // Notification
     const notif: NotificationEvent = {
       id: createUniqueId('notif'),
       timestamp: 'Just now',
       type: 'commission_earned',
-      title: lang === 'am' ? '📦 አዲስ ምርት ታትሟል' : '📦 New Offering Published',
-      message: lang === 'am'
-        ? `የእርስዎ ${newProd.productType} አገልግሎት "${newProd.name}" ለሽያጭ ቀርቧል።`
+      title: isPublished
+        ? (lang === 'am' ? '📦 አዲስ ምርት ታትሟል' : '📦 New Offering Published')
+        : (lang === 'am' ? '📦 ምርቱ በዚህ መሳሪያ ላይ ብቻ ተቀምጧል' : '📦 Offering saved on this device only'),
+      message: !isPublished
+        ? firebaseUser?.emailVerified
+          ? (lang === 'am'
+            ? `"${newProd.name}" መስመር ላይ አልተቀመጠም፤ ሌሎች ገዢዎች አያዩትም። እባክዎ እንደገና ይሞክሩ።`
+            : `"${newProd.name}" could not be saved online, so other shoppers can't see it. Please try adding it again.`)
+          : (lang === 'am'
+            ? `"${newProd.name}" ለእርስዎ ብቻ ይታያል። ለሁሉም ለማተም ይግቡና ኢሜይልዎን ያረጋግጡ።`
+            : `Only you can see "${newProd.name}". Sign in and verify your email to publish it for everyone.`)
+        : lang === 'am'
+        ? `የእርስዎ ምርት "${newProd.name}" ለሽያጭ ቀርቧል።`
         : `Your ${newProd.productType} offering "${newProd.name}" was published into the catalog for multi-tier affiliate sales.`,
       read: false
     };
@@ -1070,7 +1132,8 @@ export default function App() {
         productType: item.product.productType,
         price: item.product.price,
         pvPoints: item.product.pvPoints,
-        imageUrl: item.product.imageUrl,
+        // Uploaded photos are inline data; a few would exceed the request limit and the server ignores them.
+        imageUrl: item.product.imageUrl?.startsWith('data:') ? undefined : item.product.imageUrl,
       },
       quantity: item.quantity,
     }));
@@ -1096,7 +1159,8 @@ export default function App() {
       throw new Error('Checkout simulation failed.');
     }
 
-    if (result.idempotentReplay) {
+    // A replay normally means the first reply was lost, so its volume still has to be added.
+    if (result.idempotentReplay && customerOrders.some(o => o.id === result.orderId)) {
       clearCart();
       return result;
     }
@@ -1210,6 +1274,15 @@ export default function App() {
         autoPayoutThreshold: threshold
       }
     }));
+    try {
+      const saved = JSON.parse(localStorage.getItem('nexus_user_profile') || '{}');
+      localStorage.setItem('nexus_user_profile', JSON.stringify({
+        ...saved,
+        wallet: { ...saved.wallet, autoPayoutEnabled: enabled, autoPayoutThreshold: threshold },
+      }));
+    } catch {
+      // Storage full or unavailable: the choice still applies until the page is closed.
+    }
 
     if (firebaseUser && isEmailVerified) {
       const [firebase, firestore] = await Promise.all([

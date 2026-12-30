@@ -1,3 +1,4 @@
+import { localizeRelativeTime } from '../utils/relativeTime';
 import React, { useState } from 'react';
 import {
   Bell,
@@ -303,7 +304,7 @@ export const PushNotificationDrawer: React.FC<PushNotificationDrawerProps> = ({
               >
                 <div className={`flex items-center justify-between text-[11px] font-mono mb-1 ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
                   <span className="font-extrabold text-indigo-700 dark:text-indigo-400">{lang === 'am' && notif.titleAm ? notif.titleAm : notif.title}</span>
-                  <span className="text-[10px]">{notif.timestamp}</span>
+                  <span className="text-[10px]">{localizeRelativeTime(notif.timestamp, lang)}</span>
                 </div>
                 <p className="text-xs leading-snug">{lang === 'am' && notif.messageAm ? notif.messageAm : notif.message}</p>
                 

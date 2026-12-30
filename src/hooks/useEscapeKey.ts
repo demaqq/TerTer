@@ -1,8 +1,16 @@
 import { useEffect, useRef } from 'react';
 
+// Open dialogs, oldest first. One shared listener, so a single key press can only reach the top one.
+const openDialogs: { current: () => void }[] = [];
+
+function onKeyDown(event: KeyboardEvent) {
+  if (event.key !== 'Escape' || event.defaultPrevented) return;
+  openDialogs[openDialogs.length - 1]?.current();
+}
+
 /**
- * Calls `onEscape` when the Escape key is pressed while `active` is true.
- * Used by modals and drawers so keyboard users can always dismiss them.
+ * Calls `onEscape` when Escape is pressed while `active` is true and no dialog opened later is
+ * still open. Used by modals and drawers so keyboard users can always dismiss them.
  */
 export function useEscapeKey(active: boolean, onEscape: () => void): void {
   const handlerRef = useRef(onEscape);
@@ -10,12 +18,11 @@ export function useEscapeKey(active: boolean, onEscape: () => void): void {
 
   useEffect(() => {
     if (!active) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !event.defaultPrevented) {
-        handlerRef.current();
-      }
+    if (openDialogs.length === 0) window.addEventListener('keydown', onKeyDown);
+    openDialogs.push(handlerRef);
+    return () => {
+      openDialogs.splice(openDialogs.lastIndexOf(handlerRef), 1);
+      if (openDialogs.length === 0) window.removeEventListener('keydown', onKeyDown);
     };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
   }, [active]);
 }

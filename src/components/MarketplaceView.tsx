@@ -46,6 +46,8 @@ import { localizeDeliveryOption, localizeEta, localizeSellerName } from '../util
 import { LOCAL_PRODUCT_IMAGE_BY_TYPE } from '../data/mockData';
 import { useCommerceConfig } from '../hooks/useCommerceConfig';
 import { ApiError, apiFetch } from '../utils/apiClient';
+import { listingHasFreeDelivery } from '../../server/freeDelivery';
+import { calculateVoucherDiscountETB, type VoucherTerms } from '../../server/voucherMath';
 import { sanitizeSafeMediaUrl } from '../utils/guards';
 
 const ProductDetailModal = React.lazy(() =>
@@ -80,13 +82,7 @@ const extractProductCity = (p: ProductItem): string => {
   return 'Addis Ababa';
 };
 
-const hasFreeDelivery = (p: ProductItem): boolean =>
-  Boolean(p.freeDelivery) ||
-  p.deliveryOption === 'Free Delivery' ||
-  p.deliveryOption === 'Instant Download' ||
-  p.deliveryOption === 'Digital Ticket Pass' ||
-  p.deliveryOption === 'Live Stream Access' ||
-  (p.deliveryOption || '').toLowerCase().includes('free');
+const hasFreeDelivery = listingHasFreeDelivery;
 
 const isOnSaleProduct = (p: ProductItem): boolean =>
   Boolean(
@@ -192,11 +188,13 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const [buyerName, setBuyerName] = useState('Yonas T. (Customer - Addis Ababa)');
   const [buyerPhone, setBuyerPhone] = useState('+251 91 123 4567');
   const [selectedSubcity, setSelectedSubcity] = useState('Bole (ቦሌ)');
-  const [deliveryAddress] = useState('Cameroon St., House 402');
+  const [deliveryAddress, setDeliveryAddress] = useState('Cameroon St., House 402');
   const [voucherInput, setVoucherInput] = useState('');
-  const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; discountETB: number; label: string; minOrderETB: number } | null>(null);
+  const [appliedVoucher, setAppliedVoucher] = useState<{ code: string; terms: VoucherTerms; label: string; minOrderETB: number } | null>(null);
   const [voucherMsg, setVoucherMsg] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
-  const [deliveryFeeETB, setDeliveryFeeETB] = useState<number>(0);
+  // feeETB is null when the fee could not be looked up; `key` says which cart and area it is for.
+  const [deliveryQuote, setDeliveryQuote] = useState<{ key: string; feeETB: number | null } | null>(null);
+  const [quoteAttempt, setQuoteAttempt] = useState(0);
   const [cartSplitPreview, setCartSplitPreview] = useState<{
     sellerNetETB: number;
     affiliatePoolETB: number;
@@ -257,6 +255,19 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
   // Single Item View Popup Card State
   const [selectedProductForDetail, setSelectedProductForDetail] = useState<ProductItem | null>(null);
+
+  // Opens the product from a copied link (?offering=<id>), once it has loaded.
+  const sharedProductIdRef = useRef(new URLSearchParams(window.location.search).get('offering'));
+  useEffect(() => {
+    if (!sharedProductIdRef.current) return;
+    const shared = products.find(p => p.id === sharedProductIdRef.current);
+    if (!shared) return;
+    sharedProductIdRef.current = null;
+    setSelectedProductForDetail(shared);
+    const url = new URL(window.location.href);
+    url.searchParams.delete('offering');
+    window.history.replaceState(window.history.state, '', url);
+  }, [products]);
 
   // Cart Popup Toast Notification State
   const [cartToast, setCartToast] = useState<{
@@ -561,22 +572,34 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
   const cartSubtotalETB = cartTotal;
   const hasPhysicalItems = cart.some(i => isPhysicalProductType(i.product.productType));
-  const voucherDiscountETB = appliedVoucher ? Math.min(appliedVoucher.discountETB, cartSubtotalETB) : 0;
+  // Recomputed from the voucher's terms, so it stays right when quantities change.
+  const voucherDiscountETB = appliedVoucher ? calculateVoucherDiscountETB(appliedVoucher.terms, cartSubtotalETB) : 0;
+  const sellerPaysDelivery = hasPhysicalItems &&
+    cart.filter(i => isPhysicalProductType(i.product.productType)).every(i => hasFreeDelivery(i.product));
+  const quoteKey = `${selectedSubcity}|${cartSubtotalETB}|${sellerPaysDelivery}`;
+  const deliveryStatus: 'ready' | 'loading' | 'failed' =
+    !hasPhysicalItems ? 'ready'
+    : deliveryQuote?.key !== quoteKey ? 'loading'
+    : deliveryQuote.feeETB === null ? 'failed' : 'ready';
+  const deliveryFeeETB = hasPhysicalItems && deliveryStatus === 'ready' ? deliveryQuote?.feeETB ?? 0 : 0;
+  const deliveryLabel =
+    deliveryStatus === 'loading' ? '…'
+    : deliveryStatus === 'failed' ? (lang === 'am' ? 'አልታወቀም' : 'Unavailable')
+    : deliveryFeeETB === 0 ? (lang === 'am' ? 'ነፃ' : 'FREE')
+    : `Br ${deliveryFeeETB}`;
   const finalCartTotalETB = Math.max(0, cartSubtotalETB + deliveryFeeETB - voucherDiscountETB);
   // Matches the server: loyalty is earned on merchandise after discounts, excluding delivery.
   const customerLoyaltyPoints = Math.round(Math.max(0, cartSubtotalETB - voucherDiscountETB) * (commerceConfig.loyaltyRate || 0));
 
   useEffect(() => {
-    if (commerceConfig.addisSubcities.length > 0 && !commerceConfig.addisSubcities.some(s => s.name === selectedSubcity)) {
+    if (commerceConfig.addisSubcities.length > 0 &&
+      ![...commerceConfig.addisSubcities, ...commerceConfig.regionalCities].some(s => s.name === selectedSubcity)) {
       setSelectedSubcity(commerceConfig.addisSubcities[0].name);
     }
-  }, [commerceConfig.addisSubcities, selectedSubcity]);
+  }, [commerceConfig.addisSubcities, commerceConfig.regionalCities, selectedSubcity]);
 
   useEffect(() => {
-    if (cart.length === 0 || !hasPhysicalItems) {
-      setDeliveryFeeETB(0);
-      return;
-    }
+    if (!hasPhysicalItems) return;
     let cancelled = false;
     apiFetch<{ deliveryFeeETB: number }>('/api/delivery/quote', {
       method: 'POST',
@@ -584,20 +607,19 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         zoneId: selectedSubcity,
         subtotalETB: cartSubtotalETB,
         hasPhysicalItems,
+        sellerPaysDelivery,
       }),
     })
       .then(quote => {
-        if (!cancelled) {
-          setDeliveryFeeETB(quote.deliveryFeeETB);
-        }
+        if (!cancelled) setDeliveryQuote({ key: quoteKey, feeETB: quote.deliveryFeeETB });
       })
       .catch(() => {
-        if (!cancelled) setDeliveryFeeETB(0);
+        if (!cancelled) setDeliveryQuote({ key: quoteKey, feeETB: null });
       });
     return () => {
       cancelled = true;
     };
-  }, [cart.length, cartSubtotalETB, hasPhysicalItems, selectedSubcity]);
+  }, [quoteKey, cartSubtotalETB, hasPhysicalItems, selectedSubcity, sellerPaysDelivery, quoteAttempt]);
 
   useEffect(() => {
     if (!isCartOpen || cartSubtotalETB <= 0) {
@@ -657,7 +679,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
 
     try {
       const result = await apiFetch<
-        | { valid: true; code: string; discountETB: number; minOrderETB: number; label: string }
+        | { valid: true; code: string; discountETB: number; terms: VoucherTerms; minOrderETB: number; label: string }
         | { valid: false; reason: 'invalid_code' | 'min_order_not_met'; minOrderETB?: number }
       >('/api/vouchers/validate', {
         method: 'POST',
@@ -667,13 +689,13 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       if (result.valid) {
         setAppliedVoucher({
           code: result.code,
-          discountETB: result.discountETB,
+          terms: result.terms,
           label: result.label,
           minOrderETB: result.minOrderETB,
         });
         setVoucherMsg({
           type: 'success',
-          text: lang === 'am' ? `Br ${result.discountETB} ቅናሽ ተተግብሯል!` : `Saved Br ${result.discountETB}!`
+          text: lang === 'am' ? 'ኩፖኑ ተተግብሯል!' : 'Voucher applied!'
         });
       } else if (result.reason === 'min_order_not_met' && typeof result.minOrderETB === 'number') {
         setVoucherMsg({
@@ -736,6 +758,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
           category: newCategory,
           inStock: parsedSeats,
           safetyCertified: true,
+          freeDelivery: !isPhysicalProductType(newType),
         }),
       });
 
@@ -793,17 +816,37 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
   const checkoutInFlightRef = useRef(false);
 
   const handleCheckoutSubmit = async () => {
-    if (cart.length === 0 || checkoutInFlightRef.current) return;
+    if (cart.length === 0 || checkoutInFlightRef.current || deliveryStatus === 'loading') return;
+    // Never place an order whose delivery fee the shopper hasn't seen.
+    if (deliveryStatus === 'failed') {
+      setDeliveryQuote(null);
+      setQuoteAttempt(n => n + 1);
+      return;
+    }
+    const missing =
+      !buyerName.trim() ? (lang === 'am' ? 'እባክዎ ስምዎን ያስገቡ።' : 'Enter your name.')
+      : !buyerPhone.trim() ? (lang === 'am' ? 'እባክዎ ስልክ ቁጥርዎን ያስገቡ።' : 'Enter your phone number.')
+      : hasPhysicalItems && !deliveryAddress.trim() ? (lang === 'am' ? 'እባክዎ የማድረሻ አድራሻ ያስገቡ።' : 'Enter a delivery address.')
+      : null;
+    if (missing) {
+      setCheckoutError(missing);
+      if (!isCartOpen) {
+        setIsMiniCheckoutOpen(true);
+        setIsMiniCheckoutMinimized(false);
+        setIsEditingPhone(true);
+      }
+      return;
+    }
     checkoutInFlightRef.current = true;
     setIsCheckingOut(true);
     setCheckoutError(null);
 
     try {
       const result = await onSimulateCheckout({
-        buyerName: buyerName || 'Yonas T.',
-        buyerPhone: buyerPhone || '+251 91 123 4567',
+        buyerName: buyerName.trim(),
+        buyerPhone: buyerPhone.trim(),
         deliverySubcity: selectedSubcity,
-        deliveryAddress,
+        deliveryAddress: deliveryAddress.trim(),
         paymentGateway,
         voucherCode: appliedVoucher?.code,
         idempotencyKey: checkoutIdempotencyKey,
@@ -825,9 +868,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
       const serverTotalETB = result.totalETB ?? finalCartTotalETB;
       const serverLoyalty = result.loyaltyPointsEarned ?? customerLoyaltyPoints;
 
-      if (result.order && !result.idempotentReplay) {
-        onOrderCreated?.(result.order);
-      }
+      // Also on a replay: the first reply may have been lost before the order was saved here.
+      if (result.order) onOrderCreated?.(result.order);
 
       const receipt = {
         orderId: result.orderId,
@@ -835,8 +877,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
         idempotentReplay: result.idempotentReplay,
         recommenderHandle: result.recommenderHandle ?? (recommenderHandle.trim() || null),
         santimBreakdown: result.santimBreakdown,
-        buyerName: result.order?.customerName || buyerName || 'Yonas T.',
-        buyerPhone: result.order?.customerPhone || buyerPhone || '+251 91 123 4567',
+        buyerName: result.order?.customerName || buyerName,
+        buyerPhone: result.order?.customerPhone || buyerPhone,
         deliverySubcity: result.order?.deliverySubcity || selectedSubcity,
         deliveryAddress: result.order?.deliveryAddress || deliveryAddress,
         paymentGateway: (result.order?.paymentGateway || paymentGateway).toUpperCase(),
@@ -893,6 +935,82 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
     } else {
       setPlayingAudioId(id);
     }
+  };
+
+  // Used by both the quick checkout and the full cart.
+  const deliveryFieldClass = `w-full text-xs font-semibold px-2.5 py-1.5 rounded-xl border focus:outline-none focus:border-indigo-500 ${
+    isDark ? 'bg-slate-950 border-slate-800 text-white' : 'bg-white border-slate-300 text-slate-900'
+  }`;
+  const deliveryAreaSelect = (
+    <select
+      aria-label={lang === 'am' ? 'የማድረሻ ቦታ' : 'Delivery area'}
+      value={selectedSubcity}
+      onChange={(e) => setSelectedSubcity(e.target.value)}
+      className={deliveryFieldClass}
+    >
+      <optgroup label={lang === 'am' ? 'አዲስ አበባ' : 'Addis Ababa'}>
+        {commerceConfig.addisSubcities.map(s => (
+          <option key={s.id} value={s.name}>📍 {s.name} ({localizeEta(s.eta, lang)})</option>
+        ))}
+      </optgroup>
+      {commerceConfig.regionalCities.length > 0 && (
+        <optgroup label={lang === 'am' ? 'የክልል ከተሞች' : 'Regional cities'}>
+          {commerceConfig.regionalCities.map(s => (
+            <option key={s.id} value={s.name}>📍 {s.name} ({localizeEta(s.eta, lang)})</option>
+          ))}
+        </optgroup>
+      )}
+    </select>
+  );
+  const deliveryAddressInput = (
+    <input
+      type="text"
+      aria-label={lang === 'am' ? 'የማድረሻ አድራሻ' : 'Delivery address'}
+      placeholder={lang === 'am' ? 'መንገድ፣ ሰፈር፣ የቤት ቁጥር' : 'Street, neighbourhood, house number'}
+      value={deliveryAddress}
+      maxLength={200}
+      onChange={(e) => setDeliveryAddress(e.target.value)}
+      className={deliveryFieldClass}
+    />
+  );
+  const checkoutButtonLabel =
+    deliveryStatus === 'failed'
+      ? (lang === 'am' ? 'የማድረሻ ዋጋ አልተገኘም · እንደገና ይሞክሩ' : 'Delivery fee unavailable · Try again')
+      : deliveryStatus === 'loading'
+        ? (lang === 'am' ? 'የማድረሻ ዋጋ በማስላት ላይ…' : 'Working out delivery…')
+        : `${lang === 'am' ? 'የሙከራ ትዕዛዝ' : 'Simulate demo order'} · Br ${finalCartTotalETB.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+
+  const handleDownloadReceipt = () => {
+    if (!orderReceipt) return;
+    const br = (n: number) => `Br ${n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const L = (en: string, am: string) => (lang === 'am' ? am : en);
+    const text = [
+      L('Ter-Ter demo receipt', 'የTer-Ter የሙከራ ደረሰኝ'),
+      L('Not a tax receipt. No payment was processed.', 'የታክስ ደረሰኝ አይደለም። ምንም ክፍያ አልተፈጸመም።'),
+      '',
+      `${L('Order', 'ትዕዛዝ')}: ${orderReceipt.orderId}`,
+      `${L('Date', 'ቀን')}: ${orderReceipt.timestamp}`,
+      `${L('Buyer', 'ገዢ')}: ${orderReceipt.buyerName}, ${orderReceipt.buyerPhone}`,
+      `${L('Deliver to', 'ማድረሻ')}: ${orderReceipt.deliveryAddress}, ${orderReceipt.deliverySubcity}`,
+      '',
+      ...orderReceipt.items.map(i => `${i.quantity} x ${i.name}: ${br(i.priceETB * i.quantity)}`),
+      '',
+      `${L('Subtotal', 'የእቃዎች ድምር')}: ${br(orderReceipt.subtotalETB)}`,
+      `${L('Delivery', 'ማድረሻ')}: ${br(orderReceipt.deliveryFeeETB)}`,
+      ...(orderReceipt.discountETB > 0 ? [`${L('Voucher', 'ኩፖን')}: -${br(orderReceipt.discountETB)}`] : []),
+      `${L('Total', 'ጠቅላላ')}: ${br(orderReceipt.totalETB)}`,
+    ].join('\r\n');
+    // The leading BOM makes Notepad and similar apps read the Amharic correctly.
+    const url = URL.createObjectURL(new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `ter-ter-receipt-${orderReceipt.orderId}.txt`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    setReceiptDownloaded(true);
+    setTimeout(() => setReceiptDownloaded(false), 3500);
   };
 
   // Category filter controls - Broad & open for any legitimate item
@@ -1607,7 +1725,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     </span>
                     {product.safetyCertified && (
                       <span className={`hidden sm:inline ml-auto shrink-0 text-[9px] font-medium ${isDark ? 'text-slate-400' : 'text-slate-600'}`}>
-                        {lang === 'am' ? 'ሻጩ ያስታወቀው' : 'Verified'}
+                        {lang === 'am' ? 'ሻጩ ያስታወቀው' : 'Seller-declared'}
                       </span>
                     )}
                   </div>
@@ -1926,7 +2044,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   {/* Instant Ethiopian Payment Rails Selector */}
                   <div className="space-y-2 pt-1">
                     <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 dark:text-slate-400">
-                      {lang === 'am' ? 'የክፍያ ዘዴ ይምረጡ (Payment Rail)' : 'Select Ethiopian Payment Rail'}
+                      {lang === 'am' ? 'የክፍያ ዘዴ ይምረጡ' : 'Payment method'}
                     </label>
                     <div className="grid grid-cols-3 gap-1.5">
                       {[
@@ -1992,6 +2110,13 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                         />
                       </div>
                     </div>
+
+                    {hasPhysicalItems && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {deliveryAreaSelect}
+                        {deliveryAddressInput}
+                      </div>
+                    )}
 
                     <div>
                       <label className="block text-[10px] font-semibold mb-0.5 text-slate-600 dark:text-slate-400">
@@ -2104,8 +2229,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     </div>
                     {hasPhysicalItems && (
                       <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                        <span>{lang === 'am' ? 'ምሳሌያዊ መልእክተኛ:' : 'Moto Express Courier:'}</span>
-                        <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{deliveryFeeETB === 0 ? (lang === 'am' ? 'ነፃ' : 'FREE') : `Br ${deliveryFeeETB}`}</span>
+                        <span>{lang === 'am' ? 'ማድረሻ (ምሳሌ):' : 'Delivery:'}</span>
+                        <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{deliveryLabel}</span>
                       </div>
                     )}
                     {voucherDiscountETB > 0 && (
@@ -2147,7 +2272,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   )}
                   <button
                     onClick={handleCheckoutSubmit}
-                    disabled={isCheckingOut}
+                    disabled={isCheckingOut || deliveryStatus === 'loading'}
                     aria-busy={isCheckingOut}
                     className="disabled:opacity-60 disabled:cursor-wait w-full min-h-[40px] py-2.5 px-4 bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-400 hover:from-indigo-400 hover:to-purple-300 text-slate-950 font-black text-xs sm:text-sm rounded-xl shadow-md shadow-indigo-500/20 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
                   >
@@ -2160,9 +2285,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       <>
                         <Zap className="w-4 h-4 fill-slate-950" />
                         <span>
-                          {lang === 'am'
-                            ? `የሙከራ ትዕዛዝ · Br ${finalCartTotalETB.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                            : `Simulate demo order · Br ${finalCartTotalETB.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                          {checkoutButtonLabel}
                         </span>
                       </>
                     )}
@@ -2440,22 +2563,11 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                       <span>{lang === 'am' ? 'የማድረሻ ቦታ' : 'Delivery Area'}</span>
                     </span>
                     <span className="text-purple-700 dark:text-purple-400 font-bold font-mono">
-                      {deliveryFeeETB === 0 ? 'FREE' : `+Br ${deliveryFeeETB}`}
+                      {deliveryLabel}
                     </span>
                   </div>
-                  <select
-                    value={selectedSubcity}
-                    onChange={(e) => setSelectedSubcity(e.target.value)}
-                    className={`w-full text-xs font-semibold px-2 py-1.5 rounded-xl border focus:outline-none ${
-                      isDark ? 'bg-slate-950 border-slate-800 text-white' : 'bg-white border-slate-300 text-slate-900'
-                    }`}
-                  >
-                    {commerceConfig.addisSubcities.map(s => (
-                      <option key={s.id} value={s.name}>
-                        📍 {s.name} ({localizeEta(s.eta, lang)})
-                      </option>
-                    ))}
-                  </select>
+                  {deliveryAreaSelect}
+                  {deliveryAddressInput}
                 </div>
               )}
 
@@ -2523,9 +2635,20 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   <div className={`mt-1.5 p-2 rounded-xl border space-y-1.5 animate-in fade-in ${
                     isDark ? 'bg-slate-950/60 border-slate-800' : 'bg-slate-100 border-slate-300'
                   }`}>
+                    <input
+                      type="text"
+                      aria-label={lang === 'am' ? 'የገዢው ስም' : 'Buyer name'}
+                      placeholder={lang === 'am' ? 'የገዢው ስም' : 'Buyer name'}
+                      value={buyerName}
+                      onChange={(e) => setBuyerName(e.target.value)}
+                      className={`w-full text-xs px-2 py-1 rounded-lg border focus:outline-none focus:border-indigo-500 ${
+                        isDark ? 'border-slate-700 bg-slate-900 text-white' : 'border-slate-300 bg-white text-slate-900'
+                      }`}
+                    />
                     <div>
                       <input
                         type="text"
+                        aria-label={lang === 'am' ? 'ሞባይል ስልክ' : 'Mobile phone'}
                         value={buyerPhone}
                         onChange={(e) => setBuyerPhone(e.target.value)}
                         placeholder="+251 91 123 4567"
@@ -2560,8 +2683,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   </div>
                   {hasPhysicalItems && (
                     <div className="flex justify-between text-slate-600 dark:text-slate-400 text-[11px]">
-                      <span>{lang === 'am' ? 'ምሳሌያዊ መልእክተኛ:' : 'Moto Express Courier:'}</span>
-                      <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{deliveryFeeETB === 0 ? (lang === 'am' ? 'ነፃ' : 'FREE') : `Br ${deliveryFeeETB}`}</span>
+                      <span>{lang === 'am' ? 'ማድረሻ (ምሳሌ):' : 'Delivery:'}</span>
+                      <span className="font-mono font-semibold text-slate-800 dark:text-slate-200">{deliveryLabel}</span>
                     </div>
                   )}
                   {voucherDiscountETB > 0 && (
@@ -2598,8 +2721,8 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                 <button
                   type="button"
                   onClick={handleCheckoutSubmit}
-                  disabled={isCheckingOut}
-                  className="w-full min-h-[44px] py-2.5 px-3 bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-400 hover:from-indigo-400 hover:to-purple-300 text-slate-950 font-black text-xs sm:text-sm rounded-xl shadow-lg shadow-indigo-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+                  disabled={isCheckingOut || deliveryStatus === 'loading'}
+                  className="disabled:opacity-60 w-full min-h-[44px] py-2.5 px-3 bg-gradient-to-r from-indigo-500 via-purple-500 to-indigo-400 hover:from-indigo-400 hover:to-purple-300 text-slate-950 font-black text-xs sm:text-sm rounded-xl shadow-lg shadow-indigo-500/25 transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-98"
                 >
                   {isCheckingOut ? (
                     <span className="flex items-center gap-2">
@@ -2610,9 +2733,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                     <>
                       <Zap className="w-4 h-4 fill-slate-950" />
                       <span>
-                        {lang === 'am'
-                          ? `የሙከራ ትዕዛዝ · Br ${finalCartTotalETB.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                          : `Simulate demo order · Br ${finalCartTotalETB.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                        {checkoutButtonLabel}
                       </span>
                     </>
                   )}
@@ -2982,7 +3103,7 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
                   </div>
 
                   <div className="flex justify-between text-slate-700 dark:text-slate-400 text-xs">
-                    <span className="font-sans">{lang === 'am' ? `ምሳሌያዊ መልእክተኛ (${orderReceipt.deliverySubcity || 'Addis Ababa'}):` : `Addis Express Courier (${orderReceipt.deliverySubcity || 'Addis Ababa'}):`}</span>
+                    <span className="font-sans">{lang === 'am' ? `ምሳሌያዊ መልእክተኛ (${orderReceipt.deliverySubcity || 'Addis Ababa'}):` : `Delivery (${orderReceipt.deliverySubcity || 'Addis Ababa'}):`}</span>
                     <span>{orderReceipt.deliveryFeeETB === 0 ? (lang === 'am' ? 'ነፃ' : 'FREE') : `Br ${orderReceipt.deliveryFeeETB}`}</span>
                   </div>
 
@@ -3044,16 +3165,13 @@ export const MarketplaceView: React.FC<MarketplaceViewProps> = ({
             }`}>
               <div className="flex items-center gap-2 w-full sm:w-auto">
                 <button
-                  onClick={() => {
-                    setReceiptDownloaded(true);
-                    setTimeout(() => setReceiptDownloaded(false), 3500);
-                  }}
+                  onClick={handleDownloadReceipt}
                   className={`w-full sm:w-auto px-4 py-2.5 rounded-xl border font-bold text-xs flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
                     isDark ? 'bg-slate-800 hover:bg-slate-700 text-slate-200 border-slate-700' : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-300'
                   }`}
                 >
                   <Download className="w-4 h-4 text-indigo-700 dark:text-indigo-400" />
-                  <span>{receiptDownloaded ? (lang === 'am' ? 'ደረሰኝ ተቀምጧል!' : 'PDF Downloaded!') : (lang === 'am' ? 'ደረሰኝ አውርድ' : 'Download MoR Receipt')}</span>
+                  <span>{receiptDownloaded ? (lang === 'am' ? 'ደረሰኙ ወርዷል' : 'Receipt downloaded') : (lang === 'am' ? 'ደረሰኝ አውርድ' : 'Download receipt')}</span>
                 </button>
               </div>
 

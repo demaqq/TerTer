@@ -1,3 +1,4 @@
+import { localizeRelativeTime } from '../utils/relativeTime';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
@@ -104,7 +105,7 @@ export const FloatingPushBanner: React.FC<FloatingPushBannerProps> = ({
                 <span>{lang === 'am' ? 'ፈጣን ማሳወቂያ' : 'Push Notification'}</span>
               </span>
               <span className="text-[10px] text-slate-400 font-mono">
-                {notification.timestamp || (lang === 'am' ? 'አሁን' : 'Just now')}
+                {localizeRelativeTime(notification.timestamp || 'Just now', lang)}
               </span>
             </div>
 

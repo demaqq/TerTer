@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   Calculator,
   Users,
@@ -8,7 +8,8 @@ import {
   Award,
 } from 'lucide-react';
 import { Language, translations, getRankTranslation } from '../utils/translations';
-import { apiFetch } from '../utils/apiClient';
+import { useServerCalculation } from '../hooks/useServerCalculation';
+import { CalculationError } from './CalculationError';
 import type { RankTier } from '../types';
 
 interface NetworkRevenueProjectionCalculatorProps {
@@ -41,6 +42,23 @@ interface NetworkProjectionResult {
   gvETB: number;
 }
 
+const EMPTY_PROJECTION: NetworkProjectionResult = {
+  platformFeePercent: '0.00',
+  sellerProceedsPercent: '0.000',
+  tierBreakdown: [],
+  totalTeamMembers: 0,
+  totalTeamVolumeETB: 0,
+  totalMonthlyOverrideETB: 0,
+  personalRetailProceedsETB: 0,
+  grossMonthlyIncomeETB: 0,
+  grossAnnualIncomeETB: 0,
+  monthlyTaxWithheldETB: 0,
+  netTakeHomeMonthlyETB: 0,
+  netTakeHomeAnnualETB: 0,
+  projectedRank: 'Bronze',
+  gvETB: 0,
+};
+
 function getRankBadgeClass(rankName: RankTier): string {
   switch (rankName) {
     case 'Diamond':
@@ -70,50 +88,11 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
   const [personalRetailSalesETB, setPersonalRetailSalesETB] = useState<number>(5000);
   const [illustrativeWithholdingRate, setIllustrativeWithholdingRate] = useState<number>(0);
 
-  const [projectionData, setProjectionData] = useState<NetworkProjectionResult>({
-    platformFeePercent: '0.00',
-    sellerProceedsPercent: '0.000',
-    tierBreakdown: [],
-    totalTeamMembers: 0,
-    totalTeamVolumeETB: 0,
-    totalMonthlyOverrideETB: 0,
-    personalRetailProceedsETB: 0,
-    grossMonthlyIncomeETB: 0,
-    grossAnnualIncomeETB: 0,
-    monthlyTaxWithheldETB: 0,
-    netTakeHomeMonthlyETB: 0,
-    netTakeHomeAnnualETB: 0,
-    projectedRank: 'Bronze',
-    gvETB: 0,
-  });
-
-  useEffect(() => {
-    let active = true;
-    apiFetch<NetworkProjectionResult>('/api/commissions/network-projection', {
-      method: 'POST',
-      body: JSON.stringify({
-        directRecruits,
-        duplicationFactor,
-        monthlyVolumePerMemberETB,
-        personalRetailSalesETB,
-        illustrativeWithholdingRate,
-      }),
-    })
-      .then(result => {
-        if (active) setProjectionData(result);
-      })
-      .catch(() => {});
-
-    return () => {
-      active = false;
-    };
-  }, [
-    directRecruits,
-    duplicationFactor,
-    monthlyVolumePerMemberETB,
-    personalRetailSalesETB,
-    illustrativeWithholdingRate,
-  ]);
+  const { data: projectionData, failed, retry } = useServerCalculation<NetworkProjectionResult>(
+    '/api/commissions/network-projection',
+    { directRecruits, duplicationFactor, monthlyVolumePerMemberETB, personalRetailSalesETB, illustrativeWithholdingRate },
+    EMPTY_PROJECTION
+  );
 
   const handleApplyPreset = (scenario: 'starter' | 'growth' | 'leader') => {
     if (scenario === 'starter') {
@@ -186,7 +165,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
                 isDark ? 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-slate-300' : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-700'
               }`}
             >
-              🌱 Starter (3x2)
+              {lang === 'am' ? '🌱 ጀማሪ (3x2)' : '🌱 Starter (3x2)'}
             </button>
             <button
               onClick={() => handleApplyPreset('growth')}
@@ -194,7 +173,7 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
                 isDark ? 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-indigo-400' : 'bg-indigo-50 hover:bg-indigo-100 border-indigo-200 text-indigo-700'
               }`}
             >
-              🚀 Growth (5x3)
+              {lang === 'am' ? '🚀 እድገት (5x3)' : '🚀 Growth (5x3)'}
             </button>
             <button
               onClick={() => handleApplyPreset('leader')}
@@ -202,11 +181,13 @@ export const NetworkRevenueProjectionCalculator: React.FC<NetworkRevenueProjecti
                 isDark ? 'bg-slate-950 hover:bg-slate-800 border-slate-800 text-amber-600' : 'bg-amber-50 hover:bg-amber-100 border-amber-200 text-amber-700'
               }`}
             >
-              👑 Leader (10x3.5)
+              {lang === 'am' ? '👑 መሪ (10x3.5)' : '👑 Leader (10x3.5)'}
             </button>
           </div>
         </div>
       </div>
+
+      {failed && <CalculationError lang={lang} onRetry={retry} />}
 
       {/* Main Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">

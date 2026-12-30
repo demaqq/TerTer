@@ -5,10 +5,12 @@ import { readFileSync } from 'node:fs';
 import {
   calculateCommissionSplit,
   calculateDeliveryQuote,
+  isPhysicalProductType,
   isValidEthiopianPhone,
   previewPartialRefundAndClawback,
   validatePromoVoucher,
 } from '../server/commerceEngine.ts';
+import { calculateVoucherDiscountETB } from '../server/voucherMath.ts';
 import { CATALOG_PRICES } from '../server/catalogPrices.ts';
 import { createApiRoutes, type ApiResponse } from '../server/apiRoutes.ts';
 import type { ResolvedPrice } from '../server/priceResolver.ts';
@@ -185,6 +187,80 @@ test('refunding every unit returns the full amount paid', () => {
   assert.ok(half.totalCustomerRefundSantim * 2 <= 190000 + 1);
 });
 
+test('a partial refund uses the returned item, its share of the discount, and the rank that was paid', () => {
+  const order: any = {
+    id: 'ORD-M', commissionRank: 'Bronze',
+    items: [
+      { productId: 'phone', name: 'Phone', productType: 'electronics', quantity: 1, priceETB: 8000 },
+      { productId: 'music', name: 'Music', productType: 'music', quantity: 2, priceETB: 1000 },
+    ],
+    subtotalETB: 10000, discountETB: 500, deliveryFeeETB: 0, totalETB: 9500, loyaltyPointsEarned: 760,
+  };
+  const phone = previewPartialRefundAndClawback({ order, unitsToRefund: 1, productId: 'phone' });
+  assert.equal(phone.totalCustomerRefundETB, 7600); // 8,000 less 80% of the 500 discount
+  assert.equal(phone.loyaltyPointsReversed, 608);
+  assert.equal(phone.commissionClawbackETB, 760); // Bronze was paid tier 1 (10%) only
+  const music = previewPartialRefundAndClawback({ order, unitsToRefund: 2, productId: 'music' });
+  assert.equal(phone.totalCustomerRefundETB + music.totalCustomerRefundETB, 9500);
+  assert.throws(() => previewPartialRefundAndClawback({ order, unitsToRefund: 1 }), /which item/);
+  for (const units of [0, -1, 1.5, 4, NaN]) {
+    assert.throws(() => previewPartialRefundAndClawback({ order, unitsToRefund: units, productId: 'music' }), /how many units/);
+  }
+  assert.throws(() => previewPartialRefundAndClawback({ order, unitsToRefund: 2, productId: 'phone' }), /how many units/);
+});
+
+test('checkout refuses a voucher it cannot honour instead of charging full price', async () => {
+  const api = makeApi();
+  const bad = await api('/api/marketplace/checkout', { cart: [line('prod_music_01')], voucherCode: 'NOPE' });
+  assert.equal(bad.status, 400);
+  assert.match(bad.body.error, /voucher is no longer valid/);
+});
+
+test('voucher terms give the cart the same discount as the server at any subtotal', () => {
+  for (const code of ['TER10', 'ADDIS50']) {
+    const applied = validatePromoVoucher(code, 7200);
+    assert.ok(applied.valid);
+    for (const subtotal of [1000, 2400, 4999.99, 7200, 58500]) {
+      const now = validatePromoVoucher(code, subtotal);
+      assert.ok(now.valid);
+      assert.equal(calculateVoucherDiscountETB(applied.terms, subtotal), now.discountETB, `${code} at ${subtotal}`);
+    }
+  }
+});
+
+test('oversized image links are dropped from receipts', async () => {
+  const api = makeApi();
+  const base = line('prod_music_01');
+  const item = { ...base, product: { ...base.product, imageUrl: `https://example.com/${'a'.repeat(400_000)}` } };
+  const res = await api('/api/marketplace/checkout', { cart: [item] });
+  assert.equal(res.status, 200);
+  assert.ok(JSON.stringify(res.body).length < 10_000);
+});
+
+test('a price over the limit is told about the limit, not the minimum', async () => {
+  const api = makeApi();
+  const res = await api('/api/marketplace/listings/validate', {
+    name: 'Basket', description: 'Woven basket', priceETB: 100_000_001, productType: 'handmade', safetyCertified: true,
+  });
+  assert.equal(res.status, 400);
+  assert.match(res.body.error, /10,000,000/);
+});
+
+test('a listing that promises free delivery ships free, but not the rest of a mixed cart', async () => {
+  const api = makeApi();
+  const list = async (priceETB: number, freeDelivery: boolean) => (await api('/api/marketplace/listings/validate', {
+    name: 'Basket', description: 'Woven basket', priceETB, productType: 'handmade', safetyCertified: true, freeDelivery,
+  })).body.listingId as string;
+  const free = await list(800, true);
+  const paid = await list(500, false);
+  const buy = async (ids: string[]) => (await api('/api/marketplace/checkout', { cart: ids.map(id => line(id)), deliverySubcity: 'hawassa' })).body;
+  const alone = await buy([free]);
+  assert.equal(alone.deliveryFeeETB, 0);
+  assert.equal(alone.order.deliveryCity, 'Hawassa');
+  assert.equal((await buy([free, paid])).deliveryFeeETB, 350);
+  assert.equal((await buy([paid])).deliveryFeeETB, 350);
+});
+
 // --- Data consistency ------------------------------------------------------------
 
 test('server price list matches the catalog in src/data/mockData.ts', () => {
@@ -196,6 +272,10 @@ test('server price list matches the catalog in src/data/mockData.ts', () => {
   for (const [id, price] of found) {
     assert.ok(CATALOG_PRICES[id], `${id} missing from server/catalogPrices.ts`);
     assert.equal(CATALOG_PRICES[id].priceETB, price, `${id} price differs`);
+    const entry = src.slice(src.indexOf(`id: '${id}'`)).split(/\n  \},?\n/)[0];
+    if (isPhysicalProductType(CATALOG_PRICES[id].productType)) {
+      assert.equal(Boolean(CATALOG_PRICES[id].freeDelivery), /freeDelivery: true/.test(entry), `${id} free delivery differs`);
+    }
   }
   assert.equal(Object.keys(CATALOG_PRICES).length, found.size, 'server list has products the catalog does not');
 });

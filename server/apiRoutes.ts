@@ -121,7 +121,12 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
     const subtotalETB = safeNumber(body.subtotalETB, 0, 1_000_000_000) ?? 0;
     const hasPhysicalItems = body.hasPhysicalItems !== false;
 
-    return res.json(calculateDeliveryQuote({ zoneId, subtotalETB, hasPhysicalItems }));
+    return res.json(calculateDeliveryQuote({
+      zoneId,
+      subtotalETB,
+      hasPhysicalItems,
+      sellerPaysDelivery: body.sellerPaysDelivery === true,
+    }));
   });
 
   // ---------------------------------------------------------------------------
@@ -217,7 +222,7 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
     const body = isRecord(req.body) ? req.body : {};
     const name = safeString(body.name, 200);
     const description = safeString(body.description, 5000);
-    const priceETB = safeNumber(body.priceETB, 1, 100_000_000);
+    const priceETB = safeNumber(body.priceETB, 1, Number.MAX_SAFE_INTEGER); // the screening step states the upper limit
     const inStock = safeNumber(body.inStock, 0, 1_000_000) ?? 0;
     const productType = (safeString(body.productType, 40) || 'physical') as ProductType;
     const category = (safeString(body.category, 80) || 'General Goods') as ProductCategory;
@@ -240,7 +245,13 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
     if (!result.valid) {
       return res.status(400).json(result);
     }
-    deps.registerListingPrice({ id: result.listingId, name, productType, priceETB });
+    deps.registerListingPrice({
+      id: result.listingId,
+      name,
+      productType,
+      priceETB,
+      freeDelivery: body.freeDelivery === true,
+    });
     return res.json(result);
   });
 
@@ -354,6 +365,7 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
         price: number;
         pvPoints: number;
         imageUrl?: string;
+        freeDelivery?: boolean;
       };
       quantity: number;
     } => {
@@ -401,6 +413,7 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
             price: resolved.priceETB,
             pvPoints: item.product.pvPoints,
             imageUrl: item.product.imageUrl,
+            freeDelivery: resolved.freeDelivery,
           },
         });
       }
@@ -502,10 +515,11 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
     }
 
     const order = rawOrder as unknown as CustomerOrder;
-    const unitsToRefund = safeNumber(body.unitsToRefund, 1, 1000) ?? 1;
+    const unitsToRefund = typeof body.unitsToRefund === 'number' ? body.unitsToRefund : NaN;
+    const productId = safeString(body.productId, 128) || undefined;
     const reason = safeString(body.reason, 120);
     try {
-      return res.json(previewPartialRefundAndClawback({ order, unitsToRefund, reason }));
+      return res.json(previewPartialRefundAndClawback({ order, unitsToRefund, productId, reason }));
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Invalid refund preview payload.';
       return res.status(400).json({ error: message });

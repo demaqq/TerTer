@@ -59,6 +59,14 @@ export const KYCVerificationModal: React.FC<KYCVerificationModalProps> = ({
   const [isVerifying, setIsVerifying] = useState(false);
   const [verificationSuccess, setVerificationSuccess] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const goToStep = (next: 2 | 3) => {
+    const missing =
+      !fullName.trim() ? (lang === 'am' ? 'እባክዎ ሙሉ ስም ያስገቡ።' : 'Enter a full name.')
+      : next === 3 && !idNumber.trim() ? (lang === 'am' ? 'እባክዎ የመታወቂያ ቁጥር ያስገቡ።' : 'Enter an ID number.')
+      : null;
+    setSubmitError(missing);
+    if (!missing) setStep(next);
+  };
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
@@ -310,10 +318,16 @@ export const KYCVerificationModal: React.FC<KYCVerificationModalProps> = ({
                     />
                   </div>
 
+                  {submitError && (
+                    <p role="alert" className="rounded-xl border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-600 dark:text-rose-400">
+                      {submitError}
+                    </p>
+                  )}
+
                   <div className="pt-2 flex justify-end">
                     <button
                       type="button"
-                      onClick={() => setStep(2)}
+                      onClick={() => goToStep(2)}
                       className="w-full sm:w-auto px-6 py-2.5 min-h-[44px] bg-indigo-600 hover:bg-indigo-500 text-slate-950 font-black rounded-xl shadow-lg transition-all flex items-center justify-center gap-2"
                     >
                       <span>{lang === 'am' ? 'ቀጣይ ደረጃ' : 'Next Step'}</span>
@@ -458,7 +472,7 @@ export const KYCVerificationModal: React.FC<KYCVerificationModalProps> = ({
                     </button>
                     <button
                       type="button"
-                      onClick={() => setStep(3)}
+                      onClick={() => goToStep(3)}
                       className="px-6 py-2.5 min-h-[44px] bg-indigo-600 hover:bg-indigo-500 text-slate-950 font-black rounded-xl shadow-lg transition-all flex items-center gap-2"
                     >
                       <span>{lang === 'am' ? 'ቀጣይ ደረጃ' : 'Review & Confirm'}</span>

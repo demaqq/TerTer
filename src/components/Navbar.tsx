@@ -164,7 +164,7 @@ const menuRef = useRef<HTMLDivElement | null>(null);
         : 'bg-white/95 border-slate-300 text-slate-950 shadow-sm'
     }`}>
       <div className="max-w-[1440px] mx-auto px-3 sm:px-6 lg:px-8 xl:px-10">
-        <div className="flex items-center justify-between h-16 sm:h-[72px] gap-3">
+        <div className="flex items-center justify-between h-16 sm:h-[72px] gap-2 sm:gap-3">
           
           {/* Zone 1: Single Minified Brand Element for Mobile & Desktop + Persona Mode Switcher */}
           <div className="flex items-center gap-2 sm:gap-3 shrink-0">
@@ -178,7 +178,7 @@ const menuRef = useRef<HTMLDivElement | null>(null);
             </a>
 
             {/* Persona Switcher Pill */}
-            <div className={`hidden sm:flex items-center p-0.5 rounded-lg border text-xs font-semibold shrink-0 ml-1 backdrop-blur-sm ${
+            <div className={`hidden md:flex items-center p-0.5 rounded-lg border text-xs font-semibold shrink-0 ml-1 backdrop-blur-sm ${
               isDark ? 'bg-slate-900/75 border-slate-800' : 'bg-slate-100 border-slate-300'
             }`}>
               <button
@@ -192,8 +192,8 @@ const menuRef = useRef<HTMLDivElement | null>(null);
                 title={lang === 'am' ? 'የደንበኛ ግዢ ሁነታን ይክፈቱ' : 'Switch to shopper experience'}
               >
                 <ShoppingBag className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">{t.modeShopper}</span>
-                <span className="md:hidden">{t.navShop}</span>
+                <span className="hidden xl:inline">{t.modeShopper}</span>
+                <span className="xl:hidden">{t.navShop}</span>
               </button>
               <button
                 type="button"
@@ -206,8 +206,7 @@ const menuRef = useRef<HTMLDivElement | null>(null);
                 title={lang === 'am' ? 'የአጋር መቆጣጠሪያን ይክፈቱ' : 'Switch to partner workspace'}
               >
                 <Network className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">{t.modePartner}</span>
-                <span className="md:hidden">{t.modePartner}</span>
+                <span>{t.modePartner}</span>
               </button>
             </div>
           </div>
@@ -221,7 +220,7 @@ const menuRef = useRef<HTMLDivElement | null>(null);
             {userMode === 'partner' && (
               <button
                 onClick={onOpenAddOffering}
-                className="hidden sm:flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-lg shadow-sm transition-colors shrink-0 min-h-[36px]"
+                className="hidden lg:flex items-center gap-1.5 px-3 py-2 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold text-xs rounded-lg shadow-sm transition-colors shrink-0 min-h-[36px]"
               >
                 <Plus className="w-4 h-4" />
                 <span>{t.newOffering}</span>
@@ -260,7 +259,7 @@ const menuRef = useRef<HTMLDivElement | null>(null);
             {/* Quick Ref Link Button */}
             <button
               onClick={handleCopyRefUrl}
-              className={`hidden sm:flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
+              className={`hidden xl:flex items-center gap-2 px-3 py-1.5 text-xs font-medium rounded-lg border transition-colors whitespace-nowrap ${
                 isDark 
                   ? 'bg-slate-900 hover:bg-slate-800 text-slate-300 border-slate-800' 
                   : 'bg-white hover:bg-slate-100 text-slate-800 border-slate-300'
@@ -534,9 +533,9 @@ const menuRef = useRef<HTMLDivElement | null>(null);
             ) : (
               <button
                 onClick={onOpenAuthModal}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition-colors shrink-0 cursor-pointer"
+                className="flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs font-semibold rounded-lg whitespace-nowrap bg-indigo-600 hover:bg-indigo-500 text-white shadow-sm transition-colors shrink-0 cursor-pointer"
               >
-                <LogIn className="w-4 h-4" aria-hidden="true" />
+                <LogIn className="w-4 h-4 max-[379px]:hidden" aria-hidden="true" />
                 <span className="hidden sm:inline">{lang === 'am' ? 'ግባ / ተመዝገብ' : 'Login / Join'}</span>
                 <span className="sm:hidden">{lang === 'am' ? 'ግባ' : 'Login'}</span>
               </button>
@@ -553,7 +552,7 @@ const menuRef = useRef<HTMLDivElement | null>(null);
         ? isDark ? 'bg-slate-950/75 backdrop-blur-md border-b border-slate-800/80' : 'bg-white/80 backdrop-blur-md border-b border-slate-200'
         : 'bg-transparent'
     }`}>
-      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-1.5 flex items-center gap-1.5 justify-center overflow-x-auto no-scrollbar">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 py-1.5 flex items-center gap-1.5 justify-center-safe overflow-x-auto no-scrollbar">
         {currentNavItems.map((item) => {
           const Icon = item.icon;
           const isActive = activeTab === item.id;
@@ -589,7 +588,7 @@ const menuRef = useRef<HTMLDivElement | null>(null);
       <div className={`md:hidden fixed top-16 sm:top-[72px] inset-x-0 z-30 border-b shadow-xl backdrop-blur-xl ${isDark ? 'bg-slate-950/90 border-slate-800' : 'bg-white/90 border-slate-200'}`}>
         <div className="px-4 py-3 flex flex-col gap-1">
           {/* Mobile persona switcher */}
-          <div className={`sm:hidden mb-2 grid grid-cols-2 gap-1 p-1 rounded-lg ${isDark ? 'bg-slate-900' : 'bg-slate-100'}`}>
+          <div className={`mb-2 grid grid-cols-2 gap-1 p-1 rounded-lg ${isDark ? 'bg-slate-900' : 'bg-slate-100'}`}>
             <button
               type="button"
               onClick={() => handleSwitchMode('shopper')}
