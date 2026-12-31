@@ -35,6 +35,33 @@ service cloud.firestore {
       return exists(/databases/$(database)/documents/users/$(userId));
     }
 
+    // Same words as PROHIBITED_LISTING_PATTERNS in server/commerceEngine.ts (change both together;
+    // tests/firestore-rules-hardening.test.ts checks they match). The server screens a listing before
+    // it's saved, but a seller can write to Firestore directly, so the rules refuse these words too,
+    // also when a listing is edited later.
+    function hasProhibitedText(text) {
+      return text.lower().matches('[\\s\\S]*\\b(firearm|handgun|rifle|ammunition|explosive|grenade|dynamite|c4|cocaine|heroin|fentanyl|methamphetamine|lsd|ecstasy|illicit\\s+drug|cyanide|sarin|ricin|hazardous\\s+toxin|counterfeit\\s+currency|stolen\\s+card|credit\\s+card\\s+dump)\\b[\\s\\S]*');
+    }
+
+    // A seller name can't pose as the marketplace or a moderator, or claim a badge it wasn't given.
+    function isImpersonatingName(name) {
+      return name.lower().matches('[\\s\\S]*\\b(official|admin|administrator|moderator|verified)\\b[\\s\\S]*') ||
+        name.lower().matches('[\\s\\S]*\\bter-?\\s?ter\\s+(team|support|staff|admin)[\\s\\S]*');
+    }
+
+    // The referral code is TER- and the first 6 characters of the member's own uid, upper case, and the
+    // link ends in /ref/<code> (createEmptyAffiliateUser in src/data/mockData.ts). So nobody can take
+    // another member's code, a look-alike or an offensive one. Checked when the profile is created;
+    // refCode and refUrl can't change afterwards.
+    function isOwnReferralCode(data, userId) {
+      return (
+          (userId.size() >= 6 && data.refCode.matches('^TER-[A-Z0-9_]{6}$') &&
+            userId.upper().matches('^' + data.refCode.split('-')[1] + '.*')) ||
+          (userId.size() < 6 && data.refCode == 'TER-' + userId.upper())
+        ) &&
+        data.refUrl.matches('^https://[a-z0-9.-]+/ref/' + data.refCode + '$');
+    }
+
     function isValidUser(data, userId) {
       return data is map &&
         data.keys().hasAll([
@@ -105,7 +132,8 @@ service cloud.firestore {
         ]) &&
         isValidId(data.id) && data.id == productId &&
         data.name is string && data.name.size() > 0 && data.name.size() <= 200 &&
-        (!('nameAm' in data) || (data.nameAm is string && data.nameAm.size() <= 200)) &&
+        !hasProhibitedText(data.name) &&
+        (!('nameAm' in data) || (data.nameAm is string && data.nameAm.size() <= 200 && !hasProhibitedText(data.nameAm))) &&
         data.productType in [
           'physical', 'electronics', 'fashion', 'coffee_food', 'home', 'wellness',
           'handmade', 'digital', 'service', 'lecture', 'video', 'music', 'ticket', 'general'
@@ -130,9 +158,11 @@ service cloud.firestore {
         data.pvPoints <= math.ceil(data.price * 0.85) &&
         data.commissionRate is number && data.commissionRate >= 0 && data.commissionRate <= 1 &&
         data.description is string && data.description.size() <= 5000 &&
-        (!('descriptionAm' in data) || (data.descriptionAm is string && data.descriptionAm.size() <= 5000)) &&
+        !hasProhibitedText(data.description) &&
+        (!('descriptionAm' in data) || (data.descriptionAm is string && data.descriptionAm.size() <= 5000 && !hasProhibitedText(data.descriptionAm))) &&
         isValidId(data.sellerId) &&
         data.sellerName is string && data.sellerName.size() > 0 && data.sellerName.size() <= 120 &&
+        !isImpersonatingName(data.sellerName) &&
         (!('sellerAvatar' in data) || (data.sellerAvatar is string && data.sellerAvatar.size() <= 1000)) &&
         (!('sellerRank' in data) || data.sellerRank in ['Bronze', 'Silver', 'Gold', 'Platinum', 'Diamond']) &&
         data.imageUrl is string && data.imageUrl.size() > 0 && data.imageUrl.size() <= 500000 &&
@@ -170,6 +200,7 @@ service cloud.firestore {
         data.createdAt is timestamp;
     }
 
+    // Shape of an earnings record, kept for a future server that writes them (the browser can't).
     function isValidTransaction(data, txId, userId) {
       return data is map &&
         data.keys().hasAll([
@@ -208,15 +239,15 @@ service cloud.firestore {
         isValidId(data.id) && data.id == payoutId &&
         isValidId(data.userId) && data.userId == userId &&
         data.timestamp is string && data.timestamp.size() > 0 && data.timestamp.size() <= 64 &&
-        data.gateway in [
-          'telebirr', 'ebirr', 'cbe_birr', 'cbe_bank', 'boa_bank', 'awash_bank',
-          'chapa', 'crypto_usdc', 'stripe_ach', 'paypal', 'bank_wire'
-        ] &&
-        data.amount is number && data.amount > 0 && data.amount <= 50000000 &&
+        data.id.matches('^po_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$') &&
+        // Only what /api/payouts/process can return: its gateways, a simulated status and its formats.
+        // A browser can't save a "completed" payout or an invented gateway in its own history.
+        data.gateway in ['telebirr', 'ebirr', 'cbe_birr', 'cbe_bank', 'boa_bank', 'awash_bank', 'chapa'] &&
+        data.amount is number && data.amount >= 1 && data.amount <= 50000000 &&
         data.destination is string && data.destination.size() > 0 && data.destination.size() <= 256 &&
-        data.status in ['processing', 'completed', 'failed', 'simulated'] &&
-        data.txHash is string && data.txHash.size() > 0 && data.txHash.size() <= 128 &&
-        data.auditDigest is string && data.auditDigest.size() > 0 && data.auditDigest.size() <= 128;
+        data.status == 'simulated' &&
+        data.txHash is string && data.txHash.matches('^0x[0-9a-f]{64}$') &&
+        data.auditDigest is string && data.auditDigest.matches('^HMAC-SHA256:[0-9a-f]{64}$');
     }
 
     function isValidLead(data, leadId, userId) {
@@ -266,7 +297,7 @@ service cloud.firestore {
         data.totalDownlines is number && data.totalDownlines >= 0 && data.totalDownlines <= 10000000 &&
         data.taxWithheldYTD is number && data.taxWithheldYTD >= 0 && data.taxWithheldYTD <= 1000000000 &&
         data.taxRatePercent is number && data.taxRatePercent >= 0 && data.taxRatePercent <= 100 &&
-        data.snapshotHash is string && data.snapshotHash.size() > 0 && data.snapshotHash.size() <= 128 &&
+        data.snapshotHash is string && data.snapshotHash.matches('^[0-9a-f]{64}$') &&
         data.backupType in ['automated_daily', 'manual_recovery'];
     }
 
@@ -279,6 +310,7 @@ service cloud.firestore {
         isEmailVerified() &&
         isOwner(userId) &&
         isValidUser(incoming(), userId) &&
+        isOwnReferralCode(incoming(), userId) &&
         incoming().email == request.auth.token.email &&
         incoming().rank == 'Bronze' &&
         incoming().personalVolumePV == 0 &&
@@ -347,13 +379,9 @@ service cloud.firestore {
       match /transactions/{transactionId} {
         allow get: if isValidId(userId) && isValidId(transactionId) && isOwner(userId);
         allow list: if isOwner(userId);
-        allow create: if isValidId(userId) &&
-          isValidId(transactionId) &&
-          isEmailVerified() &&
-          isOwner(userId) &&
-          isValidTransaction(incoming(), transactionId, userId) &&
-          userExists(userId);
-        allow update, delete: if false;
+        // Earnings history is written by a trusted server only (the Admin SDK skips these rules).
+        // The app never writes it, so a browser can't add made-up commissions to its own history.
+        allow create, update, delete: if false;
       }
 
       // User's private simulated payouts subcollection (immutable once created)
