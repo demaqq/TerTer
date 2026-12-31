@@ -73,6 +73,10 @@ cp .env.example .env.local
 | `AUDIT_SIGNING_SALT` | Recommended in production | Server-only HMAC salt (`>= 16` chars) for signing audit digests and state snapshots. |
 | `APP_URL` | Optional | Public origin URL where the app is hosted. |
 | `PORT` | Optional (default `3000`) | HTTP port for the Express + Vite server. |
+| `TRUST_PROXY_HOPS` | Optional (default `1`) | Proxies in front of the server. Set `0` when it is reachable directly, or clients can fake their address and skip the rate limits. |
+| `CHECKOUT_TRUSTED_PROFILE` | Optional (default off) | `on`: checkout reads a signed-in buyer's rank and referral code from their own Firestore profile instead of trusting the browser. See "Security switches". |
+| `FRAME_ANCESTORS` | Optional | Extra https origins allowed to show the production site in a frame, e.g. `https://aistudio.google.com`. By default only the site itself may. |
+| `CSP_ALLOW_INLINE_SCRIPTS` | Optional | `1` puts `'unsafe-inline'` back into the production script policy. Only as a stopgap if a page script is blocked. |
 
 ### 3. Run in Development
 Starts the Express API server with Vite middleware mounted on port `3000`:
@@ -122,13 +126,28 @@ Firebase client configuration lives in `firebase-applet-config.json`, schema doc
 Key security protections in `firestore.rules`:
 - Default-deny catch-all rule (`allow read, write: if false;`).
 - Owner-only access to `/users/{userId}` and private subcollections (`transactions`, `payouts`, `leads`, `snapshots`).
-- Immutable append-only enforcement for `transactions`, `payouts`, and `snapshots`.
-- Verified-email requirement (`email_verified == true`) on mutations and seller-ownership checks on `/products/{productId}`.
+- Balances, volumes, rank, KYC status and selling/withdrawal rights can't be changed from the browser.
+- A new profile's referral code is `TER-` plus the first 6 characters of its own uid.
+- `transactions` (earnings history) can't be written from the browser at all; `payouts` and `snapshots` are append-only and must have the server's formats (payouts only as `simulated`).
+- Listings: server-style ids, no self-granted ratings, sales or badges, PV and sale % follow the price, the prohibited-items screening runs on every create and edit, and seller names can't pose as official/admin/verified.
+- `storage.rules` closes Cloud Storage (the app doesn't use it).
 
-Deploy updated Firestore rules with:
+Deploy updated rules with (test them in the emulator first, `firebase emulators:start --only firestore,storage`):
 ```bash
-firebase deploy --only firestore:rules
+firebase deploy --only firestore:rules,storage
 ```
+
+### Security switches (off by default)
+- **`CHECKOUT_TRUSTED_PROFILE=on`**: the browser sends its own rank and referral code with each checkout, so a modified
+  browser can pick the highest rank or leave its code out and recommend itself. With the switch on, the server
+  ignores both: for a signed-in buyer it reads `rank` and `refCode` from `users/{uid}` through the Firestore REST API
+  with the buyer's own ID token (no service account needed; the rules already let only the owner read it and
+  never let the browser change those two fields), and a guest gets the server default rank. If that read fails the
+  checkout answers 503 instead of trusting the browser. To turn it on: set the variable on the server (Cloud Run:
+  *Edit & deploy new revision > Variables*) and redeploy. Note that every member's stored rank is `Bronze` until
+  something trusted promotes it, so signed-in purchases then pay one upline level.
+- Guest referrals, real balances, payouts and refunds still need a server-side order and ledger store (Cloud
+  Functions or a service account) before any real money moves.
 
 ---
 
