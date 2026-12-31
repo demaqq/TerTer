@@ -1,0 +1,11 @@
+rules_version = '2';
+// The app doesn't use Cloud Storage (listing photos are saved inside the Firestore listing), so
+// nothing in the bucket can be read or written from a browser. Deploy with
+// `firebase deploy --only storage` so a default "any signed-in user" rule can't stay in place.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
