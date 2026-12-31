@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { ProductItem, UserMode } from '../types';
 import { Language, translations } from '../utils/translations';
+import { pagePath } from '../utils/seo';
 import { localizeDeliveryOption, localizeSellerName, localizeCategory } from '../utils/displayText';
 import { copyText } from '../utils/clipboard';
 import { useEscapeKey } from '../hooks/useEscapeKey';
@@ -125,7 +126,8 @@ export const ProductDetailModal: React.FC<ProductDetailModalProps> = ({
   const discountPct = product.discountPercent ?? (isOnSale && product.originalPrice ? Math.round(((product.originalPrice - product.price) / product.originalPrice) * 100) : 0);
 
   const handleCopyLink = async () => {
-    const copied = await copyText(`${window.location.origin}${window.location.pathname}?offering=${encodeURIComponent(product.id)}`);
+    // Same address as the page's canonical link (keeps the path, e.g. in a hosted preview).
+    const copied = await copyText(`${window.location.origin}${window.location.pathname}${pagePath({ offering: product.id }, lang).slice(1)}`);
     if (copied) {
       setCopiedLink(true);
       setTimeout(() => setCopiedLink(false), 2000);

@@ -58,7 +58,6 @@ export interface KYCData {
     | 'Demo details submitted; identity not verified';
 }
 
-export type CurrencyMode = 'ETB';
 
 export interface AffiliateUser {
   id: string;
@@ -249,20 +248,6 @@ export interface LeadItem {
   lastActive: string;
   notes: string;
   suggestedAction: string;
-}
-
-export interface GlobalRankItem {
-  rankPosition: number;
-  name: string;
-  avatar: string;
-  country: string;
-  countryFlag: string;
-  rankTitle: string;
-  annualEarnings: string;
-  monthlyVolume: string;
-  teamSize: string;
-  momentumScore: number;
-  change: '+1' | '+2' | '+3' | '0' | 'HOT';
 }
 
 export type UserMode = 'shopper' | 'partner';

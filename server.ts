@@ -7,6 +7,14 @@ import compression from 'compression';
 import { createServer } from 'node:http';
 import { createApiRoutes, type ApiResponse } from './server/apiRoutes.ts';
 import { registerListingPrice, resolveProductPrice } from './server/priceResolver.ts';
+import { readFileSync } from 'node:fs';
+import {
+  buildRobotsTxt,
+  buildSitemapXml,
+  metaForRequest,
+  renderIndexHtml,
+  resolveSiteUrl,
+} from './server/seo.ts';
 import {
   attachOptionalFirebaseAuth,
   type AuthenticatedRequest,
@@ -169,6 +177,22 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distDir = path.join(__dirname, 'dist');
+    // Absolute links in canonical tags, link previews and the sitemap use the public address.
+    const siteUrl = resolveSiteUrl(process.env.APP_URL);
+    const indexTemplate = readFileSync(path.join(distDir, 'index.html'), 'utf8');
+    // One address per page: /index.html is the home page.
+    app.get('/index.html', (req, res) => {
+      const query = new URLSearchParams(req.query as Record<string, string>).toString();
+      res.redirect(301, query ? `/?${query}` : '/');
+    });
+    app.get('/robots.txt', (_req, res) => {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.type('text/plain').send(buildRobotsTxt(siteUrl));
+    });
+    app.get('/sitemap.xml', (_req, res) => {
+      res.setHeader('Cache-Control', 'public, max-age=3600');
+      res.type('application/xml').send(buildSitemapXml(siteUrl));
+    });
     app.use('/assets', express.static(path.join(distDir, 'assets'), {
       maxAge: '1y',
       immutable: true,
@@ -177,9 +201,10 @@ async function startServer() {
       index: false,
       maxAge: '1h',
     }));
-    app.get('*', (_req, res) => {
+    app.get('*', (req, res) => {
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-      res.sendFile(path.join(distDir, 'index.html'));
+      const meta = metaForRequest(req.path, req.query as Record<string, unknown>, siteUrl);
+      res.type('html').send(renderIndexHtml(indexTemplate, meta, siteUrl));
     });
   }
 

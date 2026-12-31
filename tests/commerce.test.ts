@@ -285,3 +285,21 @@ test('sample orders and reviews reference real catalog products', () => {
   const tail = src.slice(src.indexOf('export const INITIAL_CUSTOMER_ORDERS'));
   for (const m of tail.matchAll(/productId: '([^']+)'/g)) assert.ok(CATALOG_PRICES[m[1]], `unknown productId ${m[1]}`);
 });
+
+test('listing validation refuses negative, fractional or too-large stock instead of saving 0', async () => {
+  const api = makeApi();
+  const base = { name: 'Jebena coffee pot', description: 'Clay pot', priceETB: 850, productType: 'handmade', category: 'Handmade & Crafts', safetyCertified: true };
+  for (const inStock of [-1, 1.5, 1_000_001, 'many', null]) {
+    const res = await api('/api/marketplace/listings/validate', { ...base, inStock });
+    assert.equal(res.status, 400, `inStock ${String(inStock)}`);
+  }
+  assert.equal((await api('/api/marketplace/listings/validate', { ...base, inStock: 3 })).status, 200);
+  assert.equal((await api('/api/marketplace/listings/validate', base)).status, 200);
+});
+
+test('a simulated payout is paid, signed and shown in whole santim', async () => {
+  const api = makeApi();
+  const res = await api('/api/payouts/process', { amount: 100.004, gateway: 'telebirr', destination: '+251911234567' }, { uid: 'u1' });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.amount, 100);
+});

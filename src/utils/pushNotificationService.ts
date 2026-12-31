@@ -23,11 +23,6 @@ export const isPushSupported = (): boolean => {
   return typeof window !== 'undefined' && 'Notification' in window;
 };
 
-export const getPushPermissionStatus = (): PushPermissionStatus => {
-  if (!isPushSupported()) return 'unsupported';
-  return Notification.permission as PushPermissionStatus;
-};
-
 export const requestPushPermission = async (): Promise<PushPermissionStatus> => {
   if (!isPushSupported()) return 'unsupported';
   // Only prompt once; re-asking after the user decided is ignored by browsers anyway.
