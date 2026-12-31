@@ -110,3 +110,33 @@ test('Storage is closed: no rule opens any file', () => {
   const firebaseJson = JSON.parse(readFileSync(new URL('../firebase.json', import.meta.url), 'utf8'));
   assert.equal(firebaseJson.storage.rules, 'storage.rules');
 });
+
+test('a new profile must use its own referral code, not anyone else\'s', () => {
+  // src/data/mockData.ts imports images, so its formula is read and checked here instead of imported.
+  const mock = readFileSync(new URL('../src/data/mockData.ts', import.meta.url), 'utf8');
+  assert.match(mock, /const refCode = user\?\.refCode \|\| `TER-\$\{uid\.substring\(0, 6\)\.toUpperCase\(\)\}`;/);
+  assert.match(mock, /refUrl: `https:\/\/terter\.io\/ref\/\$\{refCode\}`,/);
+  const createEmptyAffiliateUser = ({ uid }: { uid: string }) => {
+    const refCode = `TER-${uid.substring(0, 6).toUpperCase()}`;
+    return { refCode, refUrl: `https://terter.io/ref/${refCode}` };
+  };
+  const block = rules.slice(rules.indexOf('function isOwnReferralCode'), rules.indexOf('function isValidUser'));
+  const codeShape = new RegExp(block.match(/data\.refCode\.matches\('([^']+)'\)/)![1]);
+  assert.match(block, /userId\.upper\(\)\.matches\('\^' \+ data\.refCode\.split\('-'\)\[1\] \+ '\.\*'\)/);
+  assert.match(block, /data\.refUrl\.matches\('\^https:\/\/\[a-z0-9\.-\]\+\/ref\/' \+ data\.refCode \+ '\$'\)/);
+  const ownCode = (uid: string, refCode: string, refUrl: string) =>
+    (uid.length >= 6
+      ? codeShape.test(refCode) && new RegExp(`^${refCode.split('-')[1]}.*`).test(uid.toUpperCase())
+      : refCode === `TER-${uid.toUpperCase()}`) &&
+    new RegExp(`^https://[a-z0-9.-]+/ref/${refCode}$`).test(refUrl);
+
+  for (const uid of ['aB3dE9fGhIjKlMnOpQrStUvWxYz1', 'q1w2e3r4t5y6u7i8o9p0asdfghjk', 'abc']) {
+    const user = createEmptyAffiliateUser({ uid });
+    assert.ok(ownCode(uid, user.refCode, user.refUrl), `the app's code for ${uid} passes`);
+  }
+  const uid = 'aB3dE9fGhIjKlMnOpQrStUvWxYz1';
+  assert.equal(ownCode(uid, 'TER-ZZZZZZ', 'https://terter.io/ref/TER-ZZZZZZ'), false, 'someone else\'s code');
+  assert.equal(ownCode(uid, 'TER-AB3DE9', 'https://evil.example/ref/TER-OTHER1'), false, 'link to another code');
+  assert.equal(ownCode(uid, 'TER-AB-DE9', 'https://terter.io/ref/TER-AB-DE9'), false, 'dashes inside the code');
+  assert.equal(ownCode(uid, 'TER-AB3DE9', 'javascript:alert(1)//ref/TER-AB3DE9'), false, 'not a web link');
+});

@@ -49,6 +49,19 @@ service cloud.firestore {
         name.lower().matches('[\\s\\S]*\\bter-?\\s?ter\\s+(team|support|staff|admin)[\\s\\S]*');
     }
 
+    // The referral code is TER- and the first 6 characters of the member's own uid, upper case, and the
+    // link ends in /ref/<code> (createEmptyAffiliateUser in src/data/mockData.ts). So nobody can take
+    // another member's code, a look-alike or an offensive one. Checked when the profile is created;
+    // refCode and refUrl can't change afterwards.
+    function isOwnReferralCode(data, userId) {
+      return (
+          (userId.size() >= 6 && data.refCode.matches('^TER-[A-Z0-9_]{6}$') &&
+            userId.upper().matches('^' + data.refCode.split('-')[1] + '.*')) ||
+          (userId.size() < 6 && data.refCode == 'TER-' + userId.upper())
+        ) &&
+        data.refUrl.matches('^https://[a-z0-9.-]+/ref/' + data.refCode + '$');
+    }
+
     function isValidUser(data, userId) {
       return data is map &&
         data.keys().hasAll([
@@ -297,6 +310,7 @@ service cloud.firestore {
         isEmailVerified() &&
         isOwner(userId) &&
         isValidUser(incoming(), userId) &&
+        isOwnReferralCode(incoming(), userId) &&
         incoming().email == request.auth.token.email &&
         incoming().rank == 'Bronze' &&
         incoming().personalVolumePV == 0 &&
