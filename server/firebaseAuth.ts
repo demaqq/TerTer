@@ -136,7 +136,8 @@ export async function verifyFirebaseIdToken(idToken: string): Promise<VerifiedFi
 }
 
 export type AuthenticatedRequest = express.Request & {
-  authUser?: VerifiedFirebaseUser | null;
+  /** idToken is the caller's own verified token, kept only to read their own Firestore profile. Never log it. */
+  authUser?: (VerifiedFirebaseUser & { idToken?: string }) | null;
 };
 
 export async function attachOptionalFirebaseAuth(
@@ -156,7 +157,8 @@ export async function attachOptionalFirebaseAuth(
   }
 
   try {
-    req.authUser = await verifyFirebaseIdToken(match[1].trim());
+    const idToken = match[1].trim();
+    req.authUser = { ...(await verifyFirebaseIdToken(idToken)), idToken };
   } catch {
     // Sign-in is optional on most routes: a token that can't be verified (expired, or Google's
     // signing certificates briefly unreachable) is treated like no token. Routes that need a

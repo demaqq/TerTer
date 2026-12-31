@@ -15,6 +15,9 @@ import {
   renderIndexHtml,
   resolveSiteUrl,
 } from './server/seo.ts';
+import { createRateLimiter, COSTLY_API_PATHS } from './server/rateLimit.ts';
+import { buildContentSecurityPolicy, inlineScriptHashes, parseFrameAncestors } from './server/securityHeaders.ts';
+import { loadTrustedProfile } from './server/trustedProfile.ts';
 import {
   attachOptionalFirebaseAuth,
   type AuthenticatedRequest,
@@ -50,18 +53,23 @@ app.use(compression());
 // nosniff the browser falls back to ISO-8859-1 and mojibakes UTF-8 (e.g. Amharic).
 // Inject charset=utf-8 into every text/* Content-Type so UTF-8 is preserved.
 const isDevEnv = process.env.NODE_ENV !== 'production';
-const appCspHeader = [
-  "default-src 'self'",
-  `script-src 'self' 'unsafe-inline'${isDevEnv ? " 'unsafe-eval'" : ''} https://apis.google.com https://accounts.google.com https://www.gstatic.com https://www.google.com`,
-  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-  "font-src 'self' https://fonts.gstatic.com data:",
-  "img-src 'self' data: blob: https:",
-  `connect-src 'self' https://*.googleapis.com https://*.firebaseio.com https://*.firebaseapp.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://apis.google.com https://accounts.google.com wss://*.firebaseio.com${isDevEnv ? ' ws: wss:' : ''}`,
-  "frame-src 'self' https://accounts.google.com https://*.firebaseapp.com https://*.google.com",
-  "object-src 'none'",
-  "base-uri 'self'",
-  "frame-ancestors 'self' https://aistudio.google.com https://*.google.com https://*.googleusercontent.com https://*.usercontent.goog",
-].join('; ');
+// In production the page's own inline script (the theme switch in index.html) is allowed by its hash
+// instead of 'unsafe-inline', so an injected script can't run. CSP_ALLOW_INLINE_SCRIPTS=1 turns that off.
+function productionInlineScriptHashes(): string[] {
+  if (isDevEnv || process.env.CSP_ALLOW_INLINE_SCRIPTS === '1') return [];
+  try {
+    return inlineScriptHashes(readFileSync(path.join(__dirname, 'dist', 'index.html'), 'utf8'));
+  } catch {
+    return [];
+  }
+}
+const appCspHeader = buildContentSecurityPolicy({
+  isDev: isDevEnv,
+  inlineScriptHashes: productionInlineScriptHashes(),
+  // Production allows only this site to frame the app (no clickjacking from other pages);
+  // FRAME_ANCESTORS adds origins, e.g. "https://aistudio.google.com".
+  frameAncestors: parseFrameAncestors(process.env.FRAME_ANCESTORS),
+});
 
 app.use((req, res, next) => {
   const originalSetHeader = res.setHeader.bind(res);
@@ -85,42 +93,11 @@ app.use((req, res, next) => {
   next();
 });
 
-type RateBucket = { count: number; resetAt: number };
-
-function createRateLimiter(windowMs: number, maxRequests: number) {
-  const buckets = new Map<string, RateBucket>();
-
-  return (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    const now = Date.now();
-    const key = req.ip || req.socket.remoteAddress || 'unknown';
-    let bucket = buckets.get(key);
-
-    if (!bucket || bucket.resetAt <= now) {
-      bucket = { count: 0, resetAt: now + windowMs };
-      buckets.set(key, bucket);
-    }
-
-    bucket.count += 1;
-
-    if (bucket.count > maxRequests) {
-      const retryAfterSeconds = Math.max(1, Math.ceil((bucket.resetAt - now) / 1000));
-      res.setHeader('Retry-After', String(retryAfterSeconds));
-      return res.status(429).json({ error: 'Too many requests. Please try again shortly.' });
-    }
-
-    // Prevent unbounded growth in long-running processes.
-    if (buckets.size > 10_000) {
-      for (const [bucketKey, value] of buckets) {
-        if (value.resetAt <= now) buckets.delete(bucketKey);
-      }
-    }
-
-    next();
-  };
-}
-
 const apiRateLimiter = createRateLimiter(60_000, 120);
 app.use('/api', apiRateLimiter);
+// Tighter limit for routes that read Firestore, consume vouchers or sign data.
+const costlyApiRateLimiter = createRateLimiter(60_000, 30);
+app.use(COSTLY_API_PATHS, costlyApiRateLimiter);
 
 // Parsed after the headers and the rate limiter, so malformed or oversized bodies get both too.
 app.use(express.json({ limit: '1mb' }));
@@ -138,6 +115,9 @@ const apiRoutes = createApiRoutes({
   registerListingPrice,
   environment: process.env.NODE_ENV || 'development',
   uptimeSeconds: () => process.uptime(),
+  // Off by default. CHECKOUT_TRUSTED_PROFILE=on: checkout takes a signed-in buyer's rank and referral
+  // code from their Firestore profile, not from the browser (see README, "Security switches").
+  ...(process.env.CHECKOUT_TRUSTED_PROFILE === 'on' ? { loadTrustedProfile } : {}),
 });
 
 for (const route of apiRoutes) {

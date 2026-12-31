@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import type { ProductType } from '../src/types/index.ts';
 import { CATALOG_PRICES } from './catalogPrices.ts';
 import { listingHasFreeDelivery } from './freeDelivery.ts';
+import { isSellerListingId } from './listingId.ts';
 
 /**
  * Resolves the authoritative price of a product for checkout, so a modified
@@ -139,7 +140,7 @@ export async function resolveProductPrice(productId: string): Promise<ResolvedPr
   // Seller listings always carry the server-issued id (prod_<millis>_<8 hex>), and the Firestore
   // rules only accept new listings with that id. Anything else can't be a real listing, so don't
   // spend a Firestore read (up to 100 per checkout request) looking it up.
-  if (!/^prod_[0-9]{1,16}_[0-9a-f]{8}$/.test(productId)) return null;
+  if (!isSellerListingId(productId)) return null;
   const registered = registeredListings.get(productId);
   const screened = registered && registered.expiresAt > Date.now() ? registered.entry : null;
 

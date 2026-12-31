@@ -26,6 +26,8 @@ import {
   validatePromoVoucher,
 } from './commerceEngine.ts';
 import type { ResolvedPrice } from './priceResolver.ts';
+import type { TrustedProfile } from './trustedProfile.ts';
+import { isSellerListingId } from './listingId.ts';
 import type {
   CircleProfile,
   CustomerOrder,
@@ -39,6 +41,8 @@ import type {
 export interface ApiAuthUser {
   uid: string;
   email?: string | null;
+  /** The caller's own verified Firebase ID token (server only). Never echoed or logged. */
+  idToken?: string;
 }
 
 export interface ApiRequest {
@@ -56,6 +60,22 @@ export interface ApiDeps {
   registerListingPrice(entry: ResolvedPrice): void;
   environment: string;
   uptimeSeconds(): number;
+  /**
+   * Optional (CHECKOUT_TRUSTED_PROFILE=on). When given, checkout ignores the rank and referral code the
+   * browser sends: a signed-in buyer's come from their own profile, a guest gets the server default.
+   */
+  loadTrustedProfile?(uid: string, idToken: string): Promise<TrustedProfile | null>;
+}
+
+/** Different seller listings one checkout may contain; each one can cost a Firestore read. */
+export const MAX_SELLER_LISTINGS_PER_CHECKOUT = 30;
+
+/** Messages from our own validation are shown to the buyer; anything else (a bug) gets a generic one. */
+function publicErrorMessage(err: unknown, fallback: string): string {
+  if (!(err instanceof Error) || err instanceof TypeError || err instanceof RangeError || err instanceof ReferenceError) {
+    return fallback;
+  }
+  return err.message || fallback;
 }
 
 export type ApiHandler = (req: ApiRequest, res: ApiResponse) => unknown;
@@ -297,8 +317,7 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
       });
       return res.json(result);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Unable to process KYC submission.';
-      return res.status(400).json({ error: message });
+      return res.status(400).json({ error: publicErrorMessage(err, 'Unable to process KYC submission.') });
     }
   });
 
@@ -388,58 +407,94 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
       return res.status(400).json({ error: 'Cart contains an invalid product or quantity.' });
     }
 
-    const affiliateRank = body.affiliateRank === undefined
+    const browserRank = body.affiliateRank === undefined
       ? 'Diamond'
       : parseRank(body.affiliateRank);
 
-    if (!affiliateRank) {
+    if (!browserRank) {
       return res.status(400).json({ error: 'affiliateRank is invalid.' });
     }
 
+    const productIds = cart.map(item => (typeof item.product.id === 'string' ? item.product.id.trim() : ''));
+    const uniqueIds = [...new Set(productIds)];
+    // Each different seller listing can cost a Firestore read, so one request can't ask for hundreds.
+    if (uniqueIds.filter(isSellerListingId).length > MAX_SELLER_LISTINGS_PER_CHECKOUT) {
+      return res.status(400).json({
+        error: `One order can hold up to ${MAX_SELLER_LISTINGS_PER_CHECKOUT} different seller listings. Please split your cart.`,
+      });
+    }
+
+    const idempotencyKey = safeString(body.idempotencyKey, 128);
+    const scopedIdempotencyKey = idempotencyKey ? `${req.authUser?.uid || 'guest'}:${idempotencyKey}` : '';
+
     // Replace browser-supplied prices with the server's own price list.
-    const pricedCart: typeof cart = [];
+    let resolvedById: Map<string, ResolvedPrice | null>;
     try {
-      for (const item of cart) {
-        const productId = typeof item.product.id === 'string' ? item.product.id.trim() : '';
-        const resolved = productId ? await deps.resolveProductPrice(productId) : null;
-        if (!resolved) {
-          return res.status(400).json({
-            error: 'One of the items in your cart is no longer available. Please remove it and try again.',
-          });
-        }
-        pricedCart.push({
-          quantity: item.quantity,
-          product: {
-            id: resolved.id,
-            name: resolved.name,
-            productType: resolved.productType,
-            price: resolved.priceETB,
-            pvPoints: item.product.pvPoints,
-            imageUrl: item.product.imageUrl,
-            freeDelivery: resolved.freeDelivery,
-          },
-        });
-      }
+      const resolved = await Promise.all(
+        uniqueIds.map(id => (id ? deps.resolveProductPrice(id) : Promise.resolve(null)))
+      );
+      resolvedById = new Map(uniqueIds.map((id, i) => [id, resolved[i]]));
     } catch {
       return res.status(503).json({ error: 'Could not confirm item prices right now. Please try again shortly.' });
     }
 
-    const idempotencyKey = safeString(body.idempotencyKey, 128);
+    const pricedCart: typeof cart = [];
+    for (const [index, item] of cart.entries()) {
+      const resolved = resolvedById.get(productIds[index]);
+      if (!resolved) {
+        return res.status(400).json({
+          error: 'One of the items in your cart is no longer available. Please remove it and try again.',
+        });
+      }
+      pricedCart.push({
+        quantity: item.quantity,
+        product: {
+          id: resolved.id,
+          name: resolved.name,
+          productType: resolved.productType,
+          price: resolved.priceETB,
+          pvPoints: item.product.pvPoints,
+          imageUrl: item.product.imageUrl,
+          freeDelivery: resolved.freeDelivery,
+        },
+      });
+    }
+
+    let affiliateRank: RankTier = browserRank;
+    let buyerRefCode = safeString(body.refCode, 40).toLowerCase();
+    if (deps.loadTrustedProfile) {
+      // The browser's rank and referral code don't count; see ApiDeps.loadTrustedProfile.
+      affiliateRank = 'Diamond';
+      buyerRefCode = '';
+      if (req.authUser?.idToken) {
+        let profile: TrustedProfile | null;
+        try {
+          profile = await deps.loadTrustedProfile(req.authUser.uid, req.authUser.idToken);
+        } catch {
+          return res.status(503).json({ error: 'Could not confirm your account right now. Please try again shortly.' });
+        }
+        if (profile) {
+          affiliateRank = profile.rank;
+          buyerRefCode = profile.refCode.toLowerCase();
+        }
+      }
+    }
+
     const buyerName = safeString(body.buyerName, 120);
     const buyerPhone = safeString(body.buyerPhone, 40);
     const deliverySubcity = safeString(body.deliverySubcity, 120);
     const deliveryAddress = safeString(body.deliveryAddress, 200);
     const paymentGateway = safeString(body.paymentGateway, 32) as CustomerOrder['paymentGateway'];
     const voucherCode = safeString(body.voucherCode, 32);
-    const buyerRefCode = safeString(body.refCode, 40).toLowerCase();
     const rawRecommender = safeString(body.recommenderHandle, 40);
     // A buyer cannot refer their own purchase.
     const recommenderHandle =
       rawRecommender && buyerRefCode && rawRecommender.toLowerCase() === buyerRefCode ? '' : rawRecommender;
 
-    let scopedIdempotencyKey = '';
+    // The replay check and the store below run with no await in between, so two taps with one key
+    // that arrive together still get one order and use a voucher once.
     let payloadHash = '';
-    if (idempotencyKey) {
+    if (scopedIdempotencyKey) {
       payloadHash = createHash('sha256')
         .update(JSON.stringify({
           cart: pricedCart.map(c => ({
@@ -459,7 +514,6 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
           recommenderHandle,
         }))
         .digest('hex');
-      scopedIdempotencyKey = `${req.authUser?.uid || 'guest'}:${idempotencyKey}`;
       const cached = checkIdempotencyKey(scopedIdempotencyKey, payloadHash);
       if (cached?.kind === 'replay') {
         return res.json({ ...cached.response, idempotentReplay: true });
@@ -486,8 +540,7 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
       }
       return res.json(result);
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Cart total is invalid.';
-      return res.status(400).json({ error: message });
+      return res.status(400).json({ error: publicErrorMessage(err, 'Cart total is invalid.') });
     }
   });
 
@@ -524,8 +577,7 @@ export function createApiRoutes(deps: ApiDeps): ApiRoute[] {
     try {
       return res.json(previewPartialRefundAndClawback({ order, unitsToRefund, productId, reason }));
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Invalid refund preview payload.';
-      return res.status(400).json({ error: message });
+      return res.status(400).json({ error: publicErrorMessage(err, 'Invalid refund preview payload.') });
     }
   });
 
