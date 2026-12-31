@@ -48,7 +48,7 @@ if (!Number.isInteger(TRUST_PROXY_HOPS) || TRUST_PROXY_HOPS < 0 || TRUST_PROXY_H
 app.set('trust proxy', TRUST_PROXY_HOPS);
 // gzip/deflate responses (JS, CSS, JSON); images are already compressed and skipped by default.
 app.use(compression());
-// Baseline response hardening. A full CSP belongs at the reverse proxy / hosting layer.
+// Baseline response hardening (CSP in server/securityHeaders.ts).
 // Vite/Express often serve text/* without an explicit charset; combined with
 // nosniff the browser falls back to ISO-8859-1 and mojibakes UTF-8 (e.g. Amharic).
 // Inject charset=utf-8 into every text/* Content-Type so UTF-8 is preserved.
