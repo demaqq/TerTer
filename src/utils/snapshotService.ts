@@ -1,5 +1,5 @@
 import { db, auth, handleFirestoreError, OperationType } from '../firebase';
-import { doc, setDoc, getDoc, getDocs, collection, query, orderBy, limit } from 'firebase/firestore';
+import { doc, setDoc, getDoc } from 'firebase/firestore';
 import { apiFetch } from './apiClient';
 
 export interface NetworkSnapshotData {
@@ -107,33 +107,6 @@ export async function checkAndTriggerAutomatedDailySnapshot(
       return { saved: false, snapshot: parsed.find(s => s && s.dateKey === todayKey) || snapshotPayload };
     } catch {
       return { saved: true, snapshot: snapshotPayload };
-    }
-  }
-}
-
-export async function fetchUserSnapshots(userId: string): Promise<NetworkSnapshotData[]> {
-  if (!userId) return [];
-  if (auth.currentUser && auth.currentUser.uid === userId && auth.currentUser.emailVerified) {
-    try {
-      const q = query(collection(db, 'users', userId, 'snapshots'), orderBy('timestamp', 'desc'), limit(10));
-      const querySnapshot = await getDocs(q);
-      const snapshots: NetworkSnapshotData[] = [];
-      querySnapshot.forEach((d) => {
-        snapshots.push(d.data() as NetworkSnapshotData);
-      });
-      return snapshots;
-    } catch (error) {
-      handleFirestoreError(error, OperationType.LIST, `users/${userId}/snapshots`);
-      return [];
-    }
-  } else {
-    try {
-      const localKey = `nexus_snapshots_${userId}`;
-      const existing = localStorage.getItem(localKey);
-      const rawParsed = existing ? JSON.parse(existing) : [];
-      return Array.isArray(rawParsed) ? (rawParsed as NetworkSnapshotData[]) : [];
-    } catch {
-      return [];
     }
   }
 }

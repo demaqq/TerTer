@@ -167,25 +167,6 @@ export function storeIdempotencyKey(key: string, fingerprint: string, response: 
   }
 }
 
-export function evaluateRankPromotion(currentRank: RankTier, accumulatedPV: number, accumulatedGV: number): { upgraded: boolean; newRank: RankTier } {
-  const currentIndex = VALID_RANKS.indexOf(currentRank);
-  const safeIndex = currentIndex >= 0 ? currentIndex : 0;
-  let targetRank = currentRank;
-
-  for (let i = SERVER_RANKS_CONFIG.length - 1; i >= safeIndex; i--) {
-    const def = SERVER_RANKS_CONFIG[i];
-    if (accumulatedPV >= def.pvThreshold && accumulatedGV >= def.gvThreshold) {
-      targetRank = def.name;
-      break;
-    }
-  }
-
-  return {
-    upgraded: targetRank !== currentRank,
-    newRank: targetRank,
-  };
-}
-
 const FREE_DELIVERY_THRESHOLD_ETB = 2000;
 const STANDARD_COURIER_FEE_ETB = 150;
 const LOYALTY_POINTS_RATE = 0.08;
@@ -299,26 +280,6 @@ export function etbToSantim(etb: number): number {
 export function santimToEtb(santim: number): number {
   if (!Number.isFinite(santim)) return 0;
   return Number((Math.round(santim) / 100).toFixed(2));
-}
-
-export function allocateDiscountSantim(lineSantimTotals: number[], totalDiscountSantim: number): number[] {
-  const sum = lineSantimTotals.reduce((acc, v) => acc + Math.max(0, Math.round(v)), 0);
-  if (sum <= 0 || totalDiscountSantim <= 0) {
-    return lineSantimTotals.map(() => 0);
-  }
-  const capped = Math.min(sum, Math.round(totalDiscountSantim));
-  const allocations = lineSantimTotals.map(v => Math.floor((Math.max(0, Math.round(v)) * capped) / sum));
-  let remainder = capped - allocations.reduce((acc, v) => acc + v, 0);
-  let idx = 0;
-  while (remainder > 0 && allocations.length > 0) {
-    if (allocations[idx] < lineSantimTotals[idx]) {
-      allocations[idx] += 1;
-      remainder -= 1;
-    }
-    idx = (idx + 1) % allocations.length;
-    if (idx === 0 && remainder > 0 && allocations.every((a, i) => a >= lineSantimTotals[i])) break;
-  }
-  return allocations;
 }
 
 export { isValidEthiopianPhone };

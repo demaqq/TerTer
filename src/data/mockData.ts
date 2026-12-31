@@ -6,7 +6,6 @@ import {
   PayoutRecord, 
   NotificationEvent,
   LeadItem,
-  GlobalRankItem,
   CustomerOrder,
   CustomerReview
 } from '../types';
@@ -24,7 +23,6 @@ import addisSummitImg from '../assets/images/product_event_addis_summit_17951981
 import womanMerchantAvatarImg from '../assets/images/avatar_woman_merchant_1795198105113.webp';
 import partnerPortraitAvatarImg from '../assets/images/avatar_partner_portrait_1795198104485.webp';
 
-export const HERO_MARKETPLACE_BANNER = `${import.meta.env.BASE_URL}assets/aistudio/heritage-hero_6e2f7250.webp`;
 export const DEFAULT_LOCAL_AVATAR = partnerPortraitAvatarImg;
 
 export const LOCAL_PRODUCT_IMAGE_BY_TYPE: Record<ProductItem['productType'], string> = {
@@ -905,77 +903,6 @@ export const INITIAL_LEADS: LeadItem[] = [
     suggestedAction: 'Trigger automated Welcome Audio Bonus email sequence.'
   }
 ];
-
-// Global Network Marketing Rankings inspired by MLM Explorer 2026 Rankings
-export const GLOBAL_RANKINGS: GlobalRankItem[] = [
-  {
-    rankPosition: 1,
-    name: 'Elena Rostova',
-    avatar: womanMerchantAvatarImg,
-    country: 'Switzerland',
-    countryFlag: '🇨🇭',
-    rankTitle: 'Crown Diamond Global Ambassador',
-    annualEarnings: 'Br 48,500,000',
-    monthlyVolume: 'Br 24,200,000',
-    teamSize: '18,400',
-    momentumScore: 99.4,
-    change: '0'
-  },
-  {
-    rankPosition: 2,
-    name: 'Liam & Maya Sterling',
-    avatar: topAvatarImg,
-    country: 'United States',
-    countryFlag: '🇺🇸',
-    rankTitle: 'Double Diamond Executive',
-    annualEarnings: 'Br 32,900,000',
-    monthlyVolume: 'Br 16,500,000',
-    teamSize: '12,600',
-    momentumScore: 98.1,
-    change: '+1'
-  },
-  {
-    rankPosition: 3,
-    name: 'Takeshi Miyamoto',
-    avatar: partnerPortraitAvatarImg,
-    country: 'Japan',
-    countryFlag: '🇯🇵',
-    rankTitle: 'Diamond Director',
-    annualEarnings: 'Br 24,600,000',
-    monthlyVolume: 'Br 12,400,000',
-    teamSize: '9,200',
-    momentumScore: 96.8,
-    change: '+2'
-  },
-  {
-    rankPosition: 4,
-    name: 'Alex Vanguard (You)',
-    avatar: partnerPortraitAvatarImg,
-    country: 'Ethiopia',
-    countryFlag: '🇪🇹',
-    rankTitle: 'Gold Director',
-    annualEarnings: 'Br 1,850,000',
-    monthlyVolume: 'Br 342,500',
-    teamSize: '28',
-    momentumScore: 94.2,
-    change: 'HOT'
-  },
-  {
-    rankPosition: 5,
-    name: 'Fatima Al-Hassan',
-    avatar: womanMerchantAvatarImg,
-    country: 'United Arab Emirates',
-    countryFlag: '🇦🇪',
-    rankTitle: 'Platinum Director',
-    annualEarnings: 'Br 15,100,000',
-    monthlyVolume: 'Br 7,200,000',
-    teamSize: '4,800',
-    momentumScore: 93.5,
-    change: '+1'
-  }
-];
-
-
 
 export const INITIAL_CUSTOMER_ORDERS: CustomerOrder[] = [
   {

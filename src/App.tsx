@@ -36,15 +36,17 @@ import {
   CustomerOrderStatus,
   CheckoutSimulationResponse
 } from './types';
-import { Language } from './utils/translations';
+import { Language, translations } from './utils/translations';
 import { apiFetch, setAuthTokenProvider } from './utils/apiClient';
 import { IS_STATIC_DEMO } from './utils/staticDemo';
 import { copyText } from './utils/clipboard';
 import { readStoredArray, sanitizeSafeMediaUrl, createUniqueId } from './utils/guards';
 import { isStoredOrder, mergeSavedProfile } from './utils/savedProfile';
 import { isStoredProduct, readLocalListings, saveLocalListing } from './utils/localListings';
-import { withPriceBackedClaims } from './utils/listingClaims';
+import { priceBackedListingFields, withPriceBackedClaims } from './utils/listingClaims';
 import { clearPersonalStorage } from './utils/signOutCleanup';
+import { applyHeadMeta } from './utils/headMeta';
+import { tabMeta } from './utils/seo';
 import { ViewSkeleton, toViewSkeletonVariant } from './components/ViewSkeleton';
 
 // Firebase Auth & Firestore imports (type-only to keep Firebase strictly async-loaded)
@@ -147,6 +149,12 @@ function isPayoutSimulationResponse(value: unknown): value is PayoutSimulationRe
     typeof response.auditDigest === 'string';
 }
 
+const TAB_LABEL_KEYS: Record<string, keyof typeof translations.en> = {
+  tracking: 'navTrackOrder', delivery: 'navDelivery', reviews: 'navReviews', wishlist: 'navWishlist',
+  network: 'navNetwork', leads: 'navLeads', dashboard: 'navDashboard', wallet: 'navWallet',
+  ranks: 'navRanks', compliance: 'navCompliance',
+};
+
 const SHOPPER_TABS = ['marketplace', 'tracking', 'delivery', 'reviews', 'wishlist'] as const;
 const PARTNER_TABS = ['network', 'leads', 'dashboard', 'wallet', 'ranks', 'compliance'] as const;
 const ALL_TABS = new Set<string>([...SHOPPER_TABS, ...PARTNER_TABS]);
@@ -233,6 +241,9 @@ export default function App() {
   });
   // Language state (English / Amharic)
   const [lang, setLang] = useState<Language>(() => {
+    // A shared link's ?lang=am / ?lang=en wins, so each language has its own address.
+    const linkLanguage = new URLSearchParams(window.location.search).get('lang');
+    if (linkLanguage === 'en' || linkLanguage === 'am') return linkLanguage;
     try {
       const savedLanguage = localStorage.getItem('nexus_language');
       if (savedLanguage === 'en' || savedLanguage === 'am') return savedLanguage;
@@ -513,7 +524,18 @@ export default function App() {
     try {
       localStorage.setItem('nexus_language', lang);
     } catch (e) {}
+    const url = new URL(window.location.href);
+    if (lang === 'am') url.searchParams.set('lang', 'am');
+    else url.searchParams.delete('lang');
+    if (url.href !== window.location.href) window.history.replaceState(window.history.state, '', url);
   }, [lang]);
+
+  // Title, description and robots for every view but the shop, whose page MarketplaceView describes.
+  useEffect(() => {
+    if (activeTab === 'marketplace') return;
+    const label = translations[lang][TAB_LABEL_KEYS[activeTab] ?? 'navMarketplace'];
+    applyHeadMeta(tabMeta(activeTab, label, lang));
+  }, [activeTab, lang]);
 
   const handleCompleteKYC = (data: KYCData) => {
     const safeKycData: KYCData = {
@@ -965,24 +987,25 @@ export default function App() {
           : undefined;
         const safeCity = (newProd.city || newProd.origin?.split(',')[0] || 'Addis Ababa').trim().slice(0, 100);
 
+        const price = Math.min(10000000, Math.max(1, Number(newProd.price) || 1));
+        // PV and any sale badge follow from the price; Firestore rules refuse anything else.
+        const claims = priceBackedListingFields(
+          price,
+          newProd.originalPrice,
+        );
+
         const rawPayload: Record<string, unknown> = {
           id: newProd.id.slice(0, 128),
           name: (newProd.name || 'Untitled Offering').trim().slice(0, 200),
           nameAm: newProd.nameAm ? newProd.nameAm.slice(0, 200) : undefined,
           productType: newProd.productType,
           category: (newProd.category || 'General Goods').slice(0, 80),
-          price: Math.min(10000000, Math.max(1, Number(newProd.price) || 1)),
-          originalPrice:
-            typeof newProd.originalPrice === 'number' && newProd.originalPrice > 0
-              ? Math.min(10000000, newProd.originalPrice)
-              : undefined,
-          discountPercent:
-            typeof newProd.discountPercent === 'number' && newProd.discountPercent >= 0
-              ? Math.min(100, newProd.discountPercent)
-              : undefined,
+          price,
+          originalPrice: claims.originalPrice,
+          discountPercent: claims.discountPercent,
           isNew: typeof newProd.isNew === 'boolean' ? newProd.isNew : true,
           addedAt: (newProd.addedAt || new Date().toISOString()).slice(0, 64),
-          pvPoints: Math.min(10000000, Math.max(0, Number(newProd.pvPoints) || 0)),
+          pvPoints: claims.pvPoints,
           commissionRate: Math.min(1, Math.max(0, Number(newProd.commissionRate) || 0)),
           description: (newProd.description || '').slice(0, 5000),
           descriptionAm: newProd.descriptionAm ? newProd.descriptionAm.slice(0, 5000) : undefined,
@@ -1499,8 +1522,9 @@ export default function App() {
       id: createUniqueId('notif'),
       timestamp: 'Just now',
       type: 'commission_earned',
-      title: lang === 'am' ? '⚡ የወራጅ መረብ ኮሚሽን: +Br 3,450.00' : '⚡ Tier 2 Override Commission: +Br 3,450.00',
-      message: 'Downline Dawit Tadesse referred order sale. Tier 2 override credited to your demo Birr wallet!',
+      // Clearly a simulation: no named downline and no sale, so it can't pass as a real earnings notice.
+      title: lang === 'am' ? '⚡ የሙከራ ኮሚሽን: +Br 3,450.00 (Demo)' : '⚡ Demo commission: +Br 3,450.00',
+      message: 'Simulated Tier 2 commission added to your demo wallet. No real sale happened and no real money was paid.',
       read: false,
       amount
     };
